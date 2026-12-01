@@ -2,7 +2,6 @@ import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowDownToLine, ArrowLeftRight, ArrowRight, ArrowUpFromLine, ClipboardCheck, Hourglass, Package, Receipt, TriangleAlert } from "lucide-react";
 import StatCard from "@/components/common/StatCard";
-import StatusBadge from "@/components/common/StatusBadge";
 import DataTable from "@/components/common/DataTable";
 import { EmptyState } from "@/components/common/states";
 import { useAuth } from "@/features/auth/AuthContext";
@@ -62,7 +61,6 @@ export default function StaffDashboard() {
       <section className="mb-5 rounded-card bg-surface p-6 shadow-card sm:p-8">
         <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
           <span className="rounded-full bg-primary/10 px-3 py-1 text-primary">STAFF GUDANG</span>
-          <StatusBadge tone="warning">Data contoh</StatusBadge>
         </div>
         <h1 className="mt-3 font-display text-3xl font-semibold tracking-tight text-primary">{greeting()}, {user.name}</h1>
         <p className="mt-2 max-w-2xl text-ink-muted">Pantau ringkasan stok, catat transaksi gudang, dan lihat hasil pemeriksaan SPV atas aktivitas Anda.</p>

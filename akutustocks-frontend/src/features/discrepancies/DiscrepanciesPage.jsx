@@ -1,8 +1,24 @@
 import { useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
-import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { toast } from "sonner";
-import { AlertTriangle, CheckCircle2, Eye, FileWarning, Hourglass, Info, Layers, Package, Search } from "lucide-react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Eye,
+  FileWarning,
+  Hourglass,
+  Info,
+  Package,
+  Search,
+} from "lucide-react";
+
 import PageHeader from "@/components/common/PageHeader";
 import StatCard from "@/components/common/StatCard";
 import StatusBadge from "@/components/common/StatusBadge";
@@ -13,25 +29,51 @@ import Button from "@/components/ui/Button";
 import Drawer from "@/components/ui/Drawer";
 import Modal from "@/components/ui/Modal";
 import Select from "@/components/ui/Select";
+
 import { useAuth } from "@/features/auth/AuthContext";
 import { fmtDateTime } from "@/features/history/historyUtils";
 import { DISCREPANCY_SOURCE, DISCREPANCY_STATUS } from "@/lib/constants";
 import { useDebouncedValue } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
 import { getErrorMessage } from "@/services/api/client";
-import { listDiscrepancies, updateDiscrepancy } from "@/services/api/discrepancies.api";
+import {
+  listDiscrepancies,
+  validateDiscrepancy,
+} from "@/services/api/discrepancies.api";
 
 const PAGE_SIZE = 10;
-const caseCode = (id) => `SEL-${String(id).replace(/[^a-zA-Z0-9]/g, "").slice(-4).toUpperCase().padStart(4, "0")}`;
+
+const STATUS_VALUES = [
+  "belum_dicek",
+  "sedang_dicek_ulang",
+  "menunggu_validasi",
+  "selesai",
+];
+
+const caseCode = (id) =>
+  `SEL-${String(id)
+    .replace(/[^a-zA-Z0-9]/g, "")
+    .slice(-4)
+    .toUpperCase()
+    .padStart(4, "0")}`;
+
 const signed = (n) => (n > 0 ? `+${n}` : String(n));
-const fmtDay = (iso) => new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "short", year: "numeric" }).format(new Date(iso));
+
+const fmtDay = (iso) =>
+  new Intl.DateTimeFormat("id-ID", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  }).format(new Date(iso));
 
 const activeBtnCls = "bg-primary text-white shadow-card";
-const inactiveBtnCls = "border border-line bg-surface text-ink-muted hover:bg-canvas hover:text-ink";
+const inactiveBtnCls =
+  "border border-line bg-surface text-ink-muted hover:bg-canvas hover:text-ink";
 
 function CatalogSubNav() {
   const { pathname } = useLocation();
   const { user } = useAuth();
+
   if (user?.role !== "spv" && user?.role !== "owner") return null;
 
   const normalizedPath = pathname.replace(/\/+$/, "") || "/";
@@ -40,10 +82,15 @@ function CatalogSubNav() {
     normalizedPath.startsWith("/barang/selisih/") ||
     normalizedPath === "/selisih" ||
     normalizedPath.startsWith("/selisih/");
+
   const isBarangActive = normalizedPath === "/barang";
 
   return (
-    <div className="mb-4 flex flex-wrap items-center gap-2" role="navigation" aria-label="Halaman Manajemen Data Barang">
+    <div
+      className="mb-4 flex flex-wrap items-center gap-2"
+      role="navigation"
+      aria-label="Halaman Manajemen Data Barang"
+    >
       <NavLink
         to="/barang"
         className={cn(
@@ -54,6 +101,7 @@ function CatalogSubNav() {
         <Package className="size-4" aria-hidden="true" />
         Data Barang
       </NavLink>
+
       <NavLink
         to="/barang/selisih"
         className={cn(
@@ -68,93 +116,134 @@ function CatalogSubNav() {
   );
 }
 
-function StatusDialog({ item, target, onClose, onDone }) {
+function ValidationDialog({ item, onClose, onDone }) {
   const [note, setNote] = useState("");
-  const [err, setErr] = useState("");
-  const resolve = target === "RESOLVED";
-  const m = useMutation({
-    mutationFn: () => updateDiscrepancy(item.id, { status: target, note: note.trim() || undefined }),
+  const [error, setError] = useState("");
+
+  const mutation = useMutation({
+    mutationFn: () =>
+      validateDiscrepancy(item.id, {
+        note: note.trim() || undefined,
+      }),
+
     onSuccess: () => {
-      toast.success(resolve ? "Kasus selisih ditandai selesai." : "Kasus selisih mulai ditindaklanjuti.");
+      toast.success("Hasil Stock Opname berhasil divalidasi.");
+      setNote("");
+      setError("");
       onDone();
     },
-    onError: (e) => setErr(getErrorMessage(e, "Status gagal diperbarui.")),
+
+    onError: (e) => {
+      setError(
+        getErrorMessage(e, "Validasi Stock Opname gagal.")
+      );
+    },
   });
+
   const submit = (e) => {
     e.preventDefault();
-    if (resolve && note.trim().length < 5) {
-      return setErr("Catatan penyelesaian wajib diisi (minimal 5 karakter): jelaskan penyebab dan tindakan yang dilakukan.");
-    }
-    setErr("");
-    m.mutate();
+    setError("");
+    mutation.mutate();
   };
+
   return (
     <Modal
-      open={Boolean(item && target)}
+      open={Boolean(item)}
       onClose={onClose}
-      busy={m.isPending}
-      title={resolve ? "Tandai kasus selesai?" : "Mulai tindak lanjut?"}
-      description={item ? `${caseCode(item.id)} · ${item.product.name}` : ""}
+      busy={mutation.isPending}
+      title="Validasi hasil Stock Opname?"
+      description={
+        item
+          ? `${caseCode(item.id)} · ${item.product.name}`
+          : ""
+      }
     >
       <form onSubmit={submit} noValidate className="space-y-4">
-        <p className="rounded-lg bg-canvas p-3 text-[13px] text-ink-muted">
-          {resolve
-            ? "Status Selesai tidak mengubah stok sistem. Bila stok sistem perlu dikoreksi, minta Staff membuat aktivitas Penyesuaian."
-            : "Status berubah menjadi Dalam Proses dan Staff dapat melakukan hitung ulang."}
-        </p>
+        <div className="rounded-lg bg-canvas p-3 text-[13px] text-ink-muted">
+          <p>
+            Hasil hitung ulang Staff akan ditandai selesai setelah
+            divalidasi.
+          </p>
+          <p className="mt-2 font-semibold text-ink">
+            Jumlah stok sistem: {item?.qty_system ?? 0}
+          </p>
+          <p className="font-semibold text-ink">
+            Hasil hitung ulang: {item?.qty_recount ?? 0}
+          </p>
+        </div>
+
         <div>
-          <label htmlFor="catatan-selisih" className="mb-1.5 block text-sm font-medium">
-            Catatan {resolve ? "penyelesaian *" : "(opsional)"}
+          <label
+            htmlFor="catatan-validasi"
+            className="mb-1.5 block text-sm font-medium"
+          >
+            Catatan validasi (opsional)
           </label>
+
           <textarea
-            id="catatan-selisih"
+            id="catatan-validasi"
             rows={3}
             maxLength={300}
             value={note}
             onChange={(e) => {
               setNote(e.target.value);
-              setErr("");
+              setError("");
             }}
-            aria-invalid={err ? true : undefined}
-            aria-describedby={err ? "catatan-selisih-error" : undefined}
-            className={cn("w-full rounded-lg border bg-surface px-3 py-2.5 text-sm", err ? "border-danger" : "border-line")}
+            className={cn(
+              "w-full rounded-lg border bg-surface px-3 py-2.5 text-sm",
+              error ? "border-danger" : "border-line"
+            )}
           />
-          {err && (
-            <p id="catatan-selisih-error" className="mt-1.5 text-[13px] font-medium text-danger-ink">
-              {err}
+
+          {error && (
+            <p className="mt-1.5 text-[13px] font-medium text-danger-ink">
+              {error}
             </p>
           )}
         </div>
+
         <div className="flex justify-end gap-2">
-          <Button variant="secondary" onClick={onClose} disabled={m.isPending}>
+          <Button
+            variant="secondary"
+            onClick={onClose}
+            disabled={mutation.isPending}
+          >
             Batal
           </Button>
-          <Button type="submit" loading={m.isPending}>
-            {resolve ? "Ya, tandai selesai" : "Ya, mulai tindak lanjut"}
+
+          <Button type="submit" loading={mutation.isPending}>
+            <CheckCircle2 className="size-4" />
+            Validasi dan Selesaikan
           </Button>
         </div>
       </form>
     </Modal>
   );
 }
-
-function DetailDrawer({ item, onClose, onAct }) {
+function DetailDrawer({ item, onClose, onValidate }) {
   const d = item;
-  const st = d ? DISCREPANCY_STATUS[d.status] : null;
+  const isImport = d?.source === "KASIR_PINTAR";
+  const status = d ? DISCREPANCY_STATUS[d.status] : null;
+
   const timeline =
     d &&
     [
       {
         at: d.created_at,
         title: "Selisih ditemukan",
-        text: `Dari ${DISCREPANCY_SOURCE[d.source]}: stok sistem ${d.qty_system}, pembanding ${d.qty_compare} (selisih ${signed(d.difference)}).`,
+        text: isImport
+          ? `Stok sistem ${d.qty_system}, jumlah import ${d.qty_compare}, selisih ${signed(d.difference)}.`
+          : `Stok sistem ${d.qty_system}, stok fisik ${d.qty_compare}, selisih ${signed(d.difference)}.`,
       },
-      d.recounted_at && { at: d.recounted_at, title: "Hitung ulang", text: `${d.recounted_by ?? "Staff"} menghitung ulang: ${d.qty_recount} unit.` },
-      d.status === "IN_PROGRESS" && { at: d.updated_at, title: "Ditindaklanjuti", text: d.note ?? "Kasus sedang ditangani." },
-      d.status === "RESOLVED" && {
-        at: d.validated_at ?? d.updated_at,
-        title: "Selesai",
-        text: `${d.validated_by ?? "SPV"} menyelesaikan kasus.${d.note ? ` Catatan: ${d.note}` : ""}`,
+      !isImport && d.recounted_at && {
+        at: d.recounted_at,
+        title: "Hitung ulang oleh Staff",
+        text: `${d.recounted_by ?? "Staff"} menghitung ulang sebanyak ${d.qty_recount} unit.`,
+      },
+      !isImport && d.validated_at && {
+        at: d.validated_at,
+        title: "Validasi selesai",
+        text: `${d.validated_by ?? "SPV"} menyelesaikan validasi.`,
       },
     ].filter(Boolean);
 
@@ -164,122 +253,228 @@ function DetailDrawer({ item, onClose, onAct }) {
       onClose={onClose}
       title="Detail Kasus Selisih"
       footer={
-        d && d.status !== "RESOLVED" ? (
+        d ? (
           <>
             <Button variant="secondary" onClick={onClose}>
               Tutup
             </Button>
-            {d.status === "OPEN" && (
-              <Button variant="secondary" onClick={() => onAct("IN_PROGRESS")}>
-                Mulai Tindak Lanjut
+
+            {!isImport && d.status === "menunggu_validasi" && (
+              <Button onClick={() => onValidate(d)}>
+                <CheckCircle2 className="size-4" />
+                Validasi Hasil
               </Button>
             )}
-            <Button onClick={() => onAct("RESOLVED")}>
-              <CheckCircle2 className="size-4" aria-hidden="true" /> Tandai Selesai
-            </Button>
           </>
-        ) : (
-          <Button variant="secondary" onClick={onClose}>
-            Tutup
-          </Button>
-        )
+        ) : null
       }
     >
       {d && (
         <div className="space-y-6">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded bg-primary/10 px-2 py-1 text-xs font-bold text-primary">{caseCode(d.id)}</span>
-            <StatusBadge tone={st.tone}>{st.label}</StatusBadge>
+            <span className="rounded bg-primary/10 px-2 py-1 text-xs font-bold text-primary">
+              {caseCode(d.id)}
+            </span>
+
+            <StatusBadge tone={status?.tone ?? "neutral"}>
+              {status?.label ?? d.status}
+            </StatusBadge>
+
+            <span className="rounded bg-canvas px-2 py-1 text-xs font-medium text-ink-muted">
+              {DISCREPANCY_SOURCE[d.source] ?? "Stok Fisik"}
+            </span>
           </div>
+
           <div>
-            <p className="font-display text-lg font-semibold leading-snug">{d.product.name}</p>
+            <p className="font-display text-lg font-semibold leading-snug">
+              {d.product.name}
+            </p>
+
             <p className="text-sm text-ink-muted">
-              {d.product.code} · {d.warehouse ? d.warehouse.name : "Total semua gudang"}
+              {d.product.code} ·{" "}
+              {d.warehouse?.name ??
+                (isImport
+                  ? "Total Seluruh Gudang"
+                  : "Gudang tidak diketahui")}
             </p>
           </div>
-          <div className="grid grid-cols-3 gap-2 text-center" role="group" aria-label="Perbandingan stok">
+
+          {isImport && d.import_filename && (
+            <section>
+              <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                File Import
+              </h3>
+              <p className="rounded-lg bg-canvas p-3 text-sm">
+                {d.import_filename}
+              </p>
+            </section>
+          )}
+
+          <div
+            className="grid grid-cols-3 gap-2 text-center"
+            role="group"
+            aria-label="Perbandingan stok"
+          >
             <div className="rounded-lg border border-line p-3">
               <p className="text-xs text-ink-muted">Stok sistem</p>
-              <p className="font-display text-xl font-semibold tabular-nums">{d.qty_system}</p>
+              <p className="font-display text-xl font-semibold tabular-nums">
+                {d.qty_system}
+              </p>
             </div>
+
             <div className="rounded-lg border border-line p-3">
-              <p className="text-xs text-ink-muted">{DISCREPANCY_SOURCE[d.source]}</p>
-              <p className="font-display text-xl font-semibold tabular-nums">{d.qty_compare}</p>
+              <p className="text-xs text-ink-muted">
+                {isImport
+                  ? "Jumlah Import"
+                  : d.qty_recount != null
+                    ? "Hitung ulang"
+                    : "Stok fisik"}
+              </p>
+              <p className="font-display text-xl font-semibold tabular-nums">
+                {d.qty_compare}
+              </p>
             </div>
+
             <div className="rounded-lg border border-primary/30 bg-primary/5 p-3">
               <p className="text-xs text-primary">Selisih</p>
-              <p className={cn("font-display text-xl font-semibold tabular-nums", d.difference < 0 ? "text-danger-ink" : "text-warning-ink")}>
+              <p
+                className={cn(
+                  "font-display text-xl font-semibold tabular-nums",
+                  d.difference < 0
+                    ? "text-danger-ink"
+                    : "text-warning-ink"
+                )}
+              >
                 {signed(d.difference)}
               </p>
             </div>
           </div>
-          <p className="text-xs text-ink-muted">
-            Selisih = stok pembanding − stok sistem.{!d.warehouse && " Perbandingan di tingkat total karena sumber tidak merinci gudang."}
-          </p>
+
+          <section>
+            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-muted">
+              {isImport ? "Catatan Import" : "Catatan Stock Opname"}
+            </h3>
+
+            <p className="rounded-lg bg-canvas p-3 text-sm">
+              {isImport
+                ? d.note || "Tidak ada catatan."
+                : d.stock_count_note || "Tidak ada catatan."}
+            </p>
+          </section>
+
+          {!isImport && d.note && d.note !== d.stock_count_note && (
+            <section>
+              <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                Catatan Pemeriksaan / Validasi
+              </h3>
+
+              <p className="rounded-lg bg-canvas p-3 text-sm">
+                {d.note}
+              </p>
+            </section>
+          )}
+
           <section aria-labelledby="kronologi">
-            <h3 id="kronologi" className="mb-3 text-xs font-semibold uppercase tracking-wide text-ink-muted">
+            <h3
+              id="kronologi"
+              className="mb-3 text-xs font-semibold uppercase tracking-wide text-ink-muted"
+            >
               Kronologi
             </h3>
+
             <ol className="relative space-y-4 border-l-2 border-line pl-5">
-              {timeline.map((t, i) => (
+              {timeline?.map((t, i) => (
                 <li key={i} className="relative">
-                  <span className="absolute -left-[27px] top-1 size-3 rounded-full bg-primary ring-4 ring-surface" aria-hidden="true" />
+                  <span
+                    className="absolute -left-[27px] top-1 size-3 rounded-full bg-primary ring-4 ring-surface"
+                    aria-hidden="true"
+                  />
+
                   <p className="text-sm font-semibold">
-                    {t.title} <span className="font-normal text-ink-muted">· {fmtDateTime(t.at)}</span>
+                    {t.title}
+                    <span className="font-normal text-ink-muted">
+                      {" "}· {fmtDateTime(t.at)}
+                    </span>
                   </p>
+
                   <p className="text-sm text-ink-muted">{t.text}</p>
                 </li>
               ))}
             </ol>
           </section>
-          {d.note && d.status === "OPEN" && (
-            <p className="rounded-lg bg-canvas p-3 text-sm">
-              <span className="text-xs text-ink-muted">Catatan</span>
-              <br />
-              {d.note}
+
+          {!isImport && d.status === "menunggu_validasi" && (
+            <p className="flex items-start gap-2 rounded-lg bg-info/10 p-3 text-[13px] text-info-ink">
+              <Info className="mt-0.5 size-4 shrink-0" />
+              Hasil hitung ulang sudah dikirim Staff dan menunggu validasi SPV.
             </p>
           )}
-          <p className="flex items-start gap-2 rounded-lg bg-info/10 p-3 text-[13px] text-info-ink">
-            <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" /> Menyelesaikan kasus tidak mengubah stok sistem. Koreksi stok dilakukan Staff lewat aktivitas Penyesuaian dengan alasan.
-          </p>
         </div>
       )}
     </Drawer>
   );
 }
-
 export default function DiscrepanciesPage() {
   const qc = useQueryClient();
+
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("all");
   const [source, setSource] = useState("all");
   const [page, setPage] = useState(1);
   const [detail, setDetail] = useState(null);
-  const [target, setTarget] = useState(null);
+  const [validationItem, setValidationItem] = useState(null);
+
   const search = useDebouncedValue(query);
   const key = JSON.stringify({ status, source, search });
 
   const list = useQuery({
     queryKey: ["discrepancies", "list", key, page],
-    queryFn: () => listDiscrepancies({ page, limit: PAGE_SIZE, status, source, search }),
+    queryFn: () =>
+      listDiscrepancies({
+        page,
+        limit: PAGE_SIZE,
+        status,
+        source,
+        search,
+      }),
     placeholderData: keepPreviousData,
   });
+
   const counts = useQueries({
-    queries: ["OPEN", "IN_PROGRESS", "RESOLVED"].map((s) => ({
+    queries: STATUS_VALUES.map((s) => ({
       queryKey: ["discrepancies", "count", s],
-      queryFn: () => listDiscrepancies({ page: 1, limit: 50, status: s }),
+      queryFn: () =>
+        listDiscrepancies({
+          page: 1,
+          limit: 10000,
+          status: s,
+        }),
     })),
   });
-  const [open, prog, done] = counts.map((q) => q.data);
-  const openUnits = [...(open?.data ?? []), ...(prog?.data ?? [])].reduce((s, d) => s + Math.abs(d.difference), 0);
+
+  const [
+    unchecked,
+    recounting,
+    waiting,
+    completed,
+  ] = counts.map((q) => q.data);
+
+  const openUnits = [
+    ...(unchecked?.data ?? []),
+    ...(recounting?.data ?? []),
+    ...(waiting?.data ?? []),
+  ].reduce((sum, item) => sum + Math.abs(item.difference), 0);
+
   const meta = list.data?.meta;
   const rows = list.data?.data ?? [];
-  const f = (fn) => (e) => {
-    fn(e.target.value);
+
+  const filterChange = (setter) => (value) => {
+    setter(value);
     setPage(1);
   };
+
   const finish = () => {
-    setTarget(null);
+    setValidationItem(null);
     setDetail(null);
     qc.invalidateQueries({ queryKey: ["discrepancies"] });
   };
@@ -296,7 +491,6 @@ export default function DiscrepanciesPage() {
             setDetail(d);
           }}
           className="font-semibold text-primary hover:underline"
-          aria-label={`Buka detail ${caseCode(d.id)}`}
         >
           {caseCode(d.id)}
         </button>
@@ -313,27 +507,78 @@ export default function DiscrepanciesPage() {
         </div>
       ),
     },
-    { key: "wh", header: "Gudang / Cakupan", cell: (d) => (d.warehouse ? d.warehouse.name : <span className="text-ink-muted">Total (semua gudang)</span>) },
-    { key: "src", header: "Sumber", cell: (d) => DISCREPANCY_SOURCE[d.source] },
-    { key: "sys", header: "Sistem", align: "right", cell: (d) => <span className="tabular-nums">{d.qty_system}</span> },
-    { key: "cmp", header: "Pembanding", align: "right", cell: (d) => <span className="tabular-nums">{d.qty_compare}</span> },
     {
-      key: "diff",
+      key: "warehouse",
+      header: "Gudang",
+      cell: (d) =>
+        d.warehouse?.name ??
+        (d.source === "KASIR_PINTAR"
+          ? "Total Seluruh Gudang"
+          : "-"),
+    },
+    {
+      key: "source",
+      header: "Sumber",
+      cell: (d) => DISCREPANCY_SOURCE[d.source] ?? "Stok Fisik",
+    },
+    {
+      key: "system",
+      header: "Sistem",
+      align: "right",
+      cell: (d) => (
+        <span className="tabular-nums">{d.qty_system}</span>
+      ),
+    },
+    {
+      key: "physical",
+      header: "Jumlah Pembanding",
+      align: "right",
+      cell: (d) => (
+        <span className="tabular-nums">{d.qty_compare}</span>
+      ),
+    },
+    {
+      key: "difference",
       header: "Selisih",
       align: "right",
       cell: (d) => (
-        <b className={cn("tabular-nums", d.difference < 0 ? "text-danger-ink" : "text-warning-ink")}>{signed(d.difference)}</b>
+        <b
+          className={cn(
+            "tabular-nums",
+            d.difference < 0
+              ? "text-danger-ink"
+              : "text-warning-ink"
+          )}
+        >
+          {signed(d.difference)}
+        </b>
       ),
     },
     {
       key: "status",
       header: "Status",
       align: "center",
-      cell: (d) => <StatusBadge tone={DISCREPANCY_STATUS[d.status].tone}>{DISCREPANCY_STATUS[d.status].label}</StatusBadge>,
+      cell: (d) => {
+        const s = DISCREPANCY_STATUS[d.status];
+
+        return (
+          <StatusBadge tone={s?.tone ?? "neutral"}>
+            {s?.label ?? d.status}
+          </StatusBadge>
+        );
+      },
     },
-    { key: "date", header: "Ditemukan", cell: (d) => <span className="whitespace-nowrap">{fmtDay(d.created_at)}</span> },
     {
-      key: "act",
+      key: "date",
+      header: "Ditemukan",
+      cell: (d) => (
+        <span className="whitespace-nowrap">
+          {fmtDay(d.created_at)}
+        </span>
+      ),
+    },
+    {
+      key: "action",
       header: "Aksi",
       align: "right",
       cell: (d) => (
@@ -359,15 +604,50 @@ export default function DiscrepanciesPage() {
 
       <PageHeader
         title="Monitoring Selisih"
-        description="Pantau selisih antara stok sistem dengan Kasir Pintar atau hasil hitung fisik, dan tindak lanjuti hingga selesai."
-        actions={<StatusBadge tone="warning">Data contoh</StatusBadge>}
+        description="Pantau perbedaan stok dari import Kasir Pintar dan Stock Opname fisik."
       />
 
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-        <StatCard label="Belum Ditindaklanjuti" value={open?.meta.total ?? "—"} unit="Kasus" icon={FileWarning} tone="danger" caption="Selisih baru yang perlu perhatian" />
-        <StatCard label="Dalam Proses" value={prog?.meta.total ?? "—"} unit="Kasus" icon={Hourglass} tone="warning" caption="Sedang ditangani / dihitung ulang" />
-        <StatCard label="Selesai" value={done?.meta.total ?? "—"} unit="Kasus" icon={CheckCircle2} tone="success" caption="Tindak lanjut sudah selesai" />
-        <StatCard label="Selisih Terbuka" value={openUnits} unit="unit" icon={Layers} tone="info" caption="Total selisih mutlak kasus yang belum selesai" />
+        <StatCard
+          label="Belum Dicek"
+          value={unchecked?.meta.total ?? "—"}
+          unit="Kasus"
+          icon={FileWarning}
+          tone="danger"
+          caption="Kasus selisih yang belum ditindaklanjuti"
+        />
+
+        <StatCard
+          label="Sedang Dicek Ulang"
+          value={recounting?.meta.total ?? "—"}
+          unit="Kasus"
+          icon={Hourglass}
+          tone="warning"
+          caption="Sedang diperiksa kembali oleh Staff"
+        />
+
+        <StatCard
+          label="Menunggu Validasi"
+          value={waiting?.meta.total ?? "—"}
+          unit="Kasus"
+          icon={AlertTriangle}
+          tone="info"
+          caption="Hasil hitung ulang menunggu SPV"
+        />
+
+        <StatCard
+          label="Selesai"
+          value={completed?.meta.total ?? "—"}
+          unit="Kasus"
+          icon={CheckCircle2}
+          tone="success"
+          caption="Kasus sudah divalidasi"
+        />
+      </div>
+
+      <div className="mt-4 rounded-lg bg-info/10 p-3 text-sm text-info-ink">
+        Total selisih yang belum selesai:{" "}
+        <strong>{openUnits}</strong> unit
       </div>
 
       <section className="mt-5 rounded-card bg-surface p-6 shadow-card">
@@ -376,7 +656,12 @@ export default function DiscrepanciesPage() {
             <label htmlFor="cari-selisih" className="sr-only">
               Cari nama barang atau kode
             </label>
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-muted" aria-hidden="true" />
+
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-muted"
+              aria-hidden="true"
+            />
+
             <input
               id="cari-selisih"
               value={query}
@@ -388,29 +673,46 @@ export default function DiscrepanciesPage() {
               className="h-11 w-full rounded-lg border border-line bg-canvas pl-9 pr-3 text-sm"
             />
           </div>
+
           <Select
             label="Status kasus"
             hideLabel
             value={status}
-            onChange={f(setStatus)}
-            options={[{ value: "all", label: "Semua status" }, ...Object.entries(DISCREPANCY_STATUS).map(([value, s]) => ({ value, label: s.label }))]}
+            onChange={filterChange(setStatus)}
+            options={[
+              { value: "all", label: "Semua status" },
+              ...STATUS_VALUES.map((value) => ({
+                value,
+                label: DISCREPANCY_STATUS[value].label,
+              })),
+            ]}
             className="w-52"
             selectClassName="bg-canvas"
           />
+
           <Select
             label="Sumber pembanding"
             hideLabel
             value={source}
-            onChange={f(setSource)}
-            options={[{ value: "all", label: "Semua sumber" }, ...Object.entries(DISCREPANCY_SOURCE).map(([value, label]) => ({ value, label }))]}
+            onChange={filterChange(setSource)}
+            options={[
+              { value: "all", label: "Semua sumber" },
+              ...Object.entries(DISCREPANCY_SOURCE).map(
+                ([value, label]) => ({ value, label })
+              ),
+            ]}
             className="w-44"
             selectClassName="bg-canvas"
           />
         </div>
+
         {list.isLoading ? (
           <LoadingState label="Memuat kasus selisih…" />
         ) : list.isError ? (
-          <ErrorState message={getErrorMessage(list.error)} onRetry={list.refetch} />
+          <ErrorState
+            message={getErrorMessage(list.error)}
+            onRetry={list.refetch}
+          />
         ) : (
           <>
             <DataTable
@@ -420,20 +722,45 @@ export default function DiscrepanciesPage() {
               rows={rows}
               onRowClick={setDetail}
               emptyTitle="Tidak ada kasus selisih"
-              emptyDescription="Kasus muncul otomatis dari hasil import Kasir Pintar atau stok opname Staff."
+              emptyDescription="Kasus akan muncul dari hasil Stock Opname atau import Kasir Pintar."
             />
+
             <Pagination
               page={meta?.page ?? 1}
               pageCount={meta?.totalPages ?? 1}
-              onChange={(p) => setPage(Math.min(Math.max(1, p), meta?.totalPages ?? 1))}
-              summary={`Menampilkan ${meta?.total ? (meta.page - 1) * meta.limit + 1 : 0} - ${meta ? Math.min(meta.page * meta.limit, meta.total) : 0} dari ${meta?.total ?? 0} kasus`}
+              onChange={(p) =>
+                setPage(
+                  Math.min(
+                    Math.max(1, p),
+                    meta?.totalPages ?? 1
+                  )
+                )
+              }
+              summary={`Menampilkan ${
+                meta?.total
+                  ? (meta.page - 1) * meta.limit + 1
+                  : 0
+              } - ${
+                meta
+                  ? Math.min(meta.page * meta.limit, meta.total)
+                  : 0
+              } dari ${meta?.total ?? 0} kasus`}
             />
           </>
         )}
       </section>
 
-      <DetailDrawer item={detail} onClose={() => setDetail(null)} onAct={setTarget} />
-      <StatusDialog item={detail} target={target} onClose={() => setTarget(null)} onDone={finish} />
+      <DetailDrawer
+        item={detail}
+        onClose={() => setDetail(null)}
+        onValidate={(item) => setValidationItem(item)}
+      />
+
+      <ValidationDialog
+        item={validationItem}
+        onClose={() => setValidationItem(null)}
+        onDone={finish}
+      />
     </>
   );
 }

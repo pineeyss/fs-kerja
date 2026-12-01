@@ -160,8 +160,8 @@ export async function listImports({ page = 1, limit = 5 } = {}) {
   if (USE_MOCK) {
     const total = importsDb.length;
     const res = await mockOk(importsDb.slice((page - 1) * limit, page * limit).map((b) => ({ ...b })), { meta: { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) }, ms: 200 });
-    return { data: res.data, meta: res.meta };
+    return { data: res.data, meta: res.data.meta };
   }
   const res = await api.get("/imports", { params: { page, limit } });
-  return { data: res.data.data, meta: res.meta };
+  return { data: res.data.data, meta: res.data.meta };
 }

@@ -1,4 +1,9 @@
-export const ROLES = { OWNER: "owner", SPV: "spv", STAFF: "staff" };
+
+export const ROLES = {
+  OWNER: "owner",
+  SPV: "spv",
+  STAFF: "staff",
+};
 
 export const ROLE_LABEL = {
   owner: "Owner",
@@ -7,28 +12,56 @@ export const ROLE_LABEL = {
 };
 
 /**
- * Backend belum memastikan nilai role (owner / OWNER / admin?).
- * Semua dinormalisasi di sini supaya sisa aplikasi hanya memakai ROLES.
+ * Normalisasi role pengguna dari backend.
  */
 export function normalizeRole(raw) {
   const v = String(raw ?? "").trim().toLowerCase();
+
   if (v === "admin") return ROLES.OWNER;
   if (v === "supervisor") return ROLES.SPV;
+
   return Object.values(ROLES).includes(v) ? v : null;
 }
 
-/* Status aktivitas Staff (review SPV) — terpisah dari status kasus selisih */
+/* Status aktivitas Staff (review SPV) */
 export const ACTIVITY_STATUS = {
   SUBMITTED: { label: "Diajukan", tone: "info" },
   ACCEPTED: { label: "Diterima", tone: "success" },
   REJECTED: { label: "Ditolak", tone: "danger" },
 };
 
-/* Status kasus selisih */
+/* Status kasus selisih Stock Opname dari backend */
 export const DISCREPANCY_STATUS = {
-  OPEN: { label: "Belum Ditindaklanjuti", tone: "danger" },
-  IN_PROGRESS: { label: "Dalam Proses", tone: "warning" },
-  RESOLVED: { label: "Selesai", tone: "success" },
+  belum_dicek: {
+    label: "Belum Dicek",
+    tone: "danger",
+  },
+  sedang_dicek_ulang: {
+    label: "Sedang Dicek Ulang",
+    tone: "warning",
+  },
+  menunggu_validasi: {
+    label: "Menunggu Validasi",
+    tone: "info",
+  },
+  selesai: {
+    label: "Selesai",
+    tone: "success",
+  },
+
+  // Status lama untuk kompatibilitas data mock
+  OPEN: {
+    label: "Belum Ditindaklanjuti",
+    tone: "danger",
+  },
+  IN_PROGRESS: {
+    label: "Dalam Proses",
+    tone: "warning",
+  },
+  RESOLVED: {
+    label: "Selesai",
+    tone: "success",
+  },
 };
 
 /* Hasil pencocokan import */
@@ -38,7 +71,7 @@ export const MATCH_STATUS = {
   DIFFERENT: { label: "Berbeda Jumlah", tone: "warning" },
 };
 
-/* Jenis aktivitas stok (activity_type). ASUMSI nilai — konfirmasi dengan backend. */
+/* Jenis aktivitas stok */
 export const ACTIVITY_TYPE = {
   IN: "Barang Masuk",
   OUT: "Barang Keluar",

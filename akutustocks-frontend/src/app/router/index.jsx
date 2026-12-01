@@ -1,3 +1,4 @@
+
 import { createBrowserRouter, Navigate } from "react-router-dom";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import AppLayout from "@/components/layout/AppLayout";
@@ -16,6 +17,7 @@ import NotificationsPage from "@/features/notifications/NotificationsPage";
 import ActivityValidationPage from "@/features/activities/ActivityValidationPage";
 import DiscrepanciesPage from "@/features/discrepancies/DiscrepanciesPage";
 import ImportPage from "@/features/imports/ImportPage";
+import OpnamePage from "@/features/opname/OpnamePage";
 import PlaceholderPage from "@/pages/PlaceholderPage";
 import { ForbiddenPage, NotFoundPage } from "@/pages/StatusPages";
 import { APP_ROUTES } from "@/lib/navigation";
@@ -29,6 +31,7 @@ const PAGES = {
   laporan: <ReportsPage />,
   "manajemen-stok": <StockCatalogPage />,
   transaksi: <TransactionPage />,
+  opname: <OpnamePage />,
   "status-pelaporan": <StatusReportPage />,
   notifikasi: <NotificationsPage />,
   "aktivitas-staff": <ActivityValidationPage />,

@@ -1,71 +1,228 @@
+
 import { api, USE_MOCK } from "./client";
 import { mockOk } from "./mock/helpers";
 import { historyDb } from "./mock/historyDb";
 import { mockCurrentUser } from "./mock/users";
 
+function normalizeActivityType(type) {
+  const map = {
+    masuk: "IN",
+    keluar: "OUT",
+    pindah_keluar: "TRANSFER_OUT",
+    pindah_masuk: "TRANSFER_IN",
+    penyesuaian: "ADJUSTMENT",
+    stok_fisik: "PHYSICAL_COUNT",
+    physical_count: "PHYSICAL_COUNT",
+  };
+
+  return map[String(type ?? "").toLowerCase()] ?? type;
+}
+
+function normalizeStatus(status) {
+  const map = {
+    diajukan: "SUBMITTED",
+    diterima: "ACCEPTED",
+    ditolak: "REJECTED",
+  };
+
+  return map[String(status ?? "").toLowerCase()] ?? status ?? null;
+}
+
 function flatten(commit) {
-  return (commit.items ?? []).map((it) => ({
-    id: it.id,
+  return (commit.items ?? []).map((item) => ({
+    id: item.id,
     commit_id: commit.id,
     commit_message: commit.message ?? commit.commit_message ?? null,
     created_at: commit.created_at,
-    user: commit.user,
-    activity_type: it.activity_type,
-    product: it.product,
-    warehouse: it.warehouse,
-    qty_before: it.qty_before,
-    qty_after: it.qty_after,
-    reason: it.reason,
-    status: commit.status ?? null,
+
+    user: {
+      id: commit.user_id,
+      name: commit.user_name ?? "Pengguna",
+      role: commit.user_role ?? "staff",
+    },
+
+    activity_type: normalizeActivityType(item.activity_type),
+
+    product: {
+      id: item.product_id,
+      code: item.product_code ?? "-",
+      name: item.product_name ?? "Barang tidak diketahui",
+      category: item.product_category ?? "-",
+    },
+
+    warehouse: {
+      id: item.warehouse_id,
+      code: item.warehouse_code ?? "-",
+      name: item.warehouse_name ?? "Gudang tidak diketahui",
+    },
+
+    qty_before: Number(item.qty_before ?? 0),
+    qty_after: Number(item.qty_after ?? 0),
+    reason: item.reason ?? null,
+
+    status: normalizeStatus(commit.status),
     review_note: commit.review_note ?? null,
-    reviewed_by: commit.reviewed_by ?? null,
+    reviewed_by: commit.reviewer_name ?? null,
+    reviewed_at: commit.reviewed_at ?? null,
   }));
 }
 
-export async function listHistory({ page = 1, limit = 10, search = "", activity_type = "all", status = "all", warehouse_id = "all", date_from = "", date_to = "" } = {}) {
+function filterHistory(rows, filters) {
+  const {
+    search = "",
+    activity_type = "all",
+    status = "all",
+    warehouse_id = "all",
+    date_from = "",
+    date_to = "",
+  } = filters;
+
+  const q = search.trim().toLowerCase();
+  const from = date_from
+    ? new Date(`${date_from}T00:00:00`).getTime()
+    : null;
+  const to = date_to
+    ? new Date(`${date_to}T23:59:59.999`).getTime()
+    : null;
+
+  return rows.filter((row) => {
+    const time = new Date(row.created_at).getTime();
+
+    return (
+      (activity_type === "all" ||
+        row.activity_type === activity_type) &&
+      (status === "all" || row.status === status) &&
+      (warehouse_id === "all" ||
+        String(row.warehouse.id) === String(warehouse_id)) &&
+      (from === null || time >= from) &&
+      (to === null || time <= to) &&
+      (!q ||
+        [
+          row.product.name,
+          row.product.code,
+          row.user.name,
+          row.reason,
+          row.commit_message,
+          row.commit_id,
+        ].some((value) =>
+          String(value ?? "").toLowerCase().includes(q)
+        ))
+    );
+  });
+}
+
+async function getAllHistoryRows() {
+  const response = await api.get("/stock-transactions");
+  const commits = Array.isArray(response.data?.data)
+    ? response.data.data
+    : [];
+
+  return commits.flatMap(flatten);
+}
+
+export async function listHistory({
+  page = 1,
+  limit = 10,
+  search = "",
+  activity_type = "all",
+  status = "all",
+  warehouse_id = "all",
+  date_from = "",
+  date_to = "",
+} = {}) {
   if (USE_MOCK) {
     const q = search.trim().toLowerCase();
-    const from = date_from ? new Date(`${date_from}T00:00:00`).getTime() : null;
-    const to = date_to ? new Date(`${date_to}T23:59:59.999`).getTime() : null;
+    const from = date_from
+      ? new Date(`${date_from}T00:00:00`).getTime()
+      : null;
+    const to = date_to
+      ? new Date(`${date_to}T23:59:59.999`).getTime()
+      : null;
+
     const me = mockCurrentUser();
-    const rows = historyDb.filter((r) => {
-      if (me?.role === "staff" && r.user.id !== me.id) return false;
-      const t = new Date(r.created_at).getTime();
+
+    const rows = historyDb.filter((row) => {
+      if (me?.role === "staff" && row.user.id !== me.id) {
+        return false;
+      }
+
+      const time = new Date(row.created_at).getTime();
+
       return (
-        (activity_type === "all" || r.activity_type === activity_type) &&
-        (status === "all" || r.status === status) &&
-        (warehouse_id === "all" || r.warehouse.id === warehouse_id) &&
-        (from === null || t >= from) &&
-        (to === null || t <= to) &&
-        (!q || [r.product.name, r.product.code, r.user.name, r.reason, r.commit_message, r.commit_id].some((x) => (x || "").toLowerCase().includes(q)))
+        (activity_type === "all" ||
+          row.activity_type === activity_type) &&
+        (status === "all" || row.status === status) &&
+        (warehouse_id === "all" ||
+          String(row.warehouse.id) === String(warehouse_id)) &&
+        (from === null || time >= from) &&
+        (to === null || time <= to) &&
+        (!q ||
+          [
+            row.product.name,
+            row.product.code,
+            row.user.name,
+            row.reason,
+            row.commit_message,
+            row.commit_id,
+          ].some((value) =>
+            String(value ?? "").toLowerCase().includes(q)
+          ))
       );
     });
+
     const total = rows.length;
     const totalPages = Math.max(1, Math.ceil(total / limit));
-    const res = await mockOk(rows.slice((page - 1) * limit, page * limit), { meta: { page, limit, total, totalPages }, ms: 300 });
-    return { data: res.data, meta: res.meta };
+
+    const response = await mockOk(
+      rows.slice((page - 1) * limit, page * limit),
+      {
+        meta: { page, limit, total, totalPages },
+        ms: 300,
+      }
+    );
+
+    return {
+      data: response.data,
+      meta: response.meta,
+    };
   }
 
-  const params = { page, limit };
-  if (search.trim()) params.search = search.trim();
-  if (activity_type !== "all") params.activity_type = activity_type;
-  if (status !== "all") params.status = status;
-  if (warehouse_id !== "all") params.warehouse_id = warehouse_id;
-  if (date_from) params.date_from = date_from;
-  if (date_to) params.date_to = date_to;
-  const res = await api.get("/commits", { params });
-  return { data: res.data.data.flatMap(flatten), meta: res.data.meta };
+  const allRows = await getAllHistoryRows();
+  const filteredRows = filterHistory(allRows, {
+    search,
+    activity_type,
+    status,
+    warehouse_id,
+    date_from,
+    date_to,
+  });
+
+  const total = filteredRows.length;
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+  const start = (page - 1) * limit;
+
+  return {
+    data: filteredRows.slice(start, start + limit),
+    meta: {
+      page,
+      limit,
+      total,
+      totalPages,
+    },
+  };
 }
 
 export async function fetchAllHistory(filters = {}) {
-  const all = [];
-  let page = 1;
-  let totalPages = 1;
-  do {
-    const r = await listHistory({ ...filters, page, limit: 10 });
-    all.push(...r.data);
-    totalPages = r.meta?.totalPages ?? 1;
-    page += 1;
-  } while (page <= totalPages && page <= 100);
-  return all;
+  if (USE_MOCK) {
+    const result = await listHistory({
+      ...filters,
+      page: 1,
+      limit: 100000,
+    });
+
+    return result.data;
+  }
+
+  const allRows = await getAllHistoryRows();
+  return filterHistory(allRows, filters);
 }

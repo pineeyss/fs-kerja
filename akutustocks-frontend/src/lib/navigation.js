@@ -1,3 +1,4 @@
+
 import {
   LayoutDashboard,
   Users,
@@ -27,7 +28,7 @@ export const APP_ROUTES = [
   { path: "dashboard", label: "Dashboard", icon: LayoutDashboard, roles: ALL },
   { path: "import", label: "Import Kasir Pintar", icon: FileUp, roles: [SPV] },
 
-  // Owner & SPV: satu menu Manajemen Data Barang dengan halaman terpisah (Data Barang & Monitoring Selisih)
+  // Owner & SPV
   { path: "akun", label: "Manajemen Akun", icon: Users, roles: [OWNER] },
   {
     path: "barang",
@@ -48,6 +49,7 @@ export const APP_ROUTES = [
   // Staff
   { path: "manajemen-stok", label: "Manajemen Stok", icon: ClipboardList, roles: [STAFF] },
   { path: "transaksi", label: "Input Transaksi", icon: ArrowLeftRight, roles: [STAFF] },
+  { path: "opname", label: "Stok Opname Fisik", icon: ClipboardList, roles: [STAFF] },
   { path: "status-pelaporan", label: "Status Pelaporan", icon: FileCheck2, roles: [STAFF], badge: true },
 
   // Bersama

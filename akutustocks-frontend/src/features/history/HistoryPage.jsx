@@ -96,7 +96,6 @@ export default function HistoryPage() {
       <PageHeader
         title="Riwayat Aktivitas"
         description="Riwayat aktivitas terangkum per commit: satu commit dapat memuat lebih dari satu aktivitas dengan pesan commit opsional. Catatan tidak dapat diubah atau dihapus."
-        actions={<StatusBadge tone="warning">Data contoh</StatusBadge>}
       />
 
       <section className="rounded-card bg-surface p-6 shadow-card">

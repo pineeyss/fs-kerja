@@ -18,21 +18,20 @@ const PAGE_SIZE = 10;
 const TABS = [["all", "Semua"], ["activity", "Aktivitas Staff"], ["discrepancy", "Selisih Stok"], ["schedule", "Pengingat Pemeriksaan"], ["stock", "Stok Menipis"]];
 
 const TYPE = {
-  ACTIVITY_SUBMITTED: { tag: "Aktivitas Staff · Validasi Baru", title: "Laporan aktivitas Staff menunggu validasi", Icon: ClipboardCheck, border: "border-l-primary", tagCls: "bg-primary/10 text-primary", iconCls: "bg-primary/10 text-primary" },
-  ACTIVITY_REVIEWED: { tag: "Keputusan Pemeriksaan", title: "Keputusan pemeriksaan aktivitas", Icon: CheckCheck, border: "border-l-success", tagCls: "bg-success/12 text-success-ink", iconCls: "bg-success/12 text-success-ink" },
-  DISCREPANCY_NEW: { tag: "Selisih Stok", title: "Selisih stok baru terdeteksi", Icon: FileWarning, border: "border-l-danger", tagCls: "bg-danger/12 text-danger-ink", iconCls: "bg-danger/12 text-danger-ink" },
-  CHECK_SCHEDULE: { tag: "Pengingat Pemeriksaan", title: "Pengingat pemeriksaan stok", Icon: CalendarClock, border: "border-l-warning", tagCls: "bg-warning/18 text-warning-ink", iconCls: "bg-warning/18 text-warning-ink" },
-  LOW_STOCK: { tag: "Stok Menipis", title: "Peringatan stok menipis", Icon: AlertTriangle, border: "border-l-warning", tagCls: "bg-warning/18 text-warning-ink", iconCls: "bg-warning/18 text-warning-ink" },
+  pengajuan_aktivitas: { tag: "Aktivitas Staff · Validasi Baru", title: "Laporan aktivitas Staff menunggu validasi", Icon: ClipboardCheck, border: "border-l-primary", tagCls: "bg-primary/10 text-primary", iconCls: "bg-primary/10 text-primary" },
+  review_aktivitas: { tag: "Keputusan Pemeriksaan", title: "Keputusan pemeriksaan aktivitas", Icon: CheckCheck, border: "border-l-success", tagCls: "bg-success/12 text-success-ink", iconCls: "bg-success/12 text-success-ink" },
+  validasi_selisih_stok: { tag: "Validasi Selisih Stok", title: "Hasil pemeriksaan ulang stok divalidasi", Icon: FileWarning, border: "border-l-danger", tagCls: "bg-danger/12 text-danger-ink", iconCls: "bg-danger/12 text-danger-ink" },
+  pengingat_pemeriksaan: { tag: "Pengingat Pemeriksaan", title: "Pengingat pemeriksaan stok", Icon: CalendarClock, border: "border-l-warning", tagCls: "bg-warning/18 text-warning-ink", iconCls: "bg-warning/18 text-warning-ink" },
+  stok_rendah: { tag: "Stok Menipis", title: "Peringatan stok menipis", Icon: AlertTriangle, border: "border-l-warning", tagCls: "bg-warning/18 text-warning-ink", iconCls: "bg-warning/18 text-warning-ink" },
 };
 
-/** Tujuan + label tombol per jenis notifikasi, menyesuaikan role. */
 function action(type, role) {
   const staff = role === ROLES.STAFF;
-  if (type === "ACTIVITY_SUBMITTED") return { to: "/aktivitas-staff", label: "Tinjau di Validasi" };
-  if (type === "ACTIVITY_REVIEWED") return staff ? { to: "/status-pelaporan", label: "Lihat Status Pelaporan" } : { to: "/riwayat", label: "Lihat Riwayat Aktivitas" };
-  if (type === "DISCREPANCY_NEW") return role === ROLES.SPV ? { to: "/selisih", label: "Buka Monitoring Selisih" } : { to: "/riwayat", label: "Lihat Riwayat Aktivitas" };
-  if (type === "CHECK_SCHEDULE") return staff ? { to: "/opname", label: "Mulai Stok Opname" } : null;
-  if (type === "LOW_STOCK") return { to: staff ? "/manajemen-stok" : "/barang", label: "Buka Data Barang" };
+  if (type === "pengajuan_aktivitas") return { to: "/aktivitas-staff", label: "Tinjau di Validasi" };
+  if (type === "review_aktivitas") return staff ? { to: "/status-pelaporan", label: "Lihat Status Pelaporan" } : { to: "/riwayat", label: "Lihat Riwayat Aktivitas" };
+  if (type === "validasi_selisih_stok") return staff ? { to: "/riwayat", label: "Lihat Riwayat Aktivitas" } : null;
+  if (type === "pengingat_pemeriksaan") return staff ? { to: "/opname", label: "Mulai Stok Opname" } : null;
+  if (type === "stok_rendah") return { to: staff ? "/manajemen-stok" : "/barang", label: "Buka Data Barang" };
   return null;
 }
 
@@ -151,7 +150,7 @@ export default function NotificationsPage() {
               <h2 className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-ink-muted">{g.label}{g.items.some((n) => !n.is_read) && <span className="inline-flex items-center gap-1 text-primary"><span className="size-1.5 rounded-full bg-primary" aria-hidden="true" /> {g.items.filter((n) => !n.is_read).length} baru</span>}</h2>
               <ul className="space-y-3">
                 {g.items.map((n) => {
-                  const t = TYPE[n.type] ?? TYPE.LOW_STOCK;
+                  const t = TYPE[n.type] ?? { tag: 'Notifikasi', title: 'Informasi', Icon: Info, border: 'border-l-line', tagCls: 'bg-canvas text-ink-muted', iconCls: 'bg-canvas text-ink-muted' };
                   const act = action(n.type, user.role);
                   const must = !n.is_read && ACTIONABLE.includes(n.type);
                   return (

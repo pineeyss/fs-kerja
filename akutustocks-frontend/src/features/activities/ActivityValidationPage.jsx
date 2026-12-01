@@ -235,7 +235,6 @@ export default function ActivityValidationPage() {
           </h1>
           <p className="mt-1 text-sm text-ink-muted">Tinjau dan berikan keputusan terhadap laporan perubahan stok dari Staff.</p>
         </div>
-        <StatusBadge tone="warning" className="ml-auto">Data contoh</StatusBadge>
       </div>
 
       {/* 1. 4 Kartu ringkasan di atas */}

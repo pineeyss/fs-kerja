@@ -2,7 +2,6 @@ import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, FileUp, FileWarning, Hourglass, TriangleAlert } from "lucide-react";
 import StatCard from "@/components/common/StatCard";
-import StatusBadge from "@/components/common/StatusBadge";
 import { EmptyState } from "@/components/common/states";
 import { useAuth } from "@/features/auth/AuthContext";
 import ActivityTypeBadge from "@/features/history/ActivityTypeBadge";
@@ -51,7 +50,6 @@ export default function SpvDashboard() {
       <section className="mb-5 rounded-card bg-surface p-6 shadow-card sm:p-8">
         <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
           <span className="rounded-full bg-primary/10 px-3 py-1 text-primary">SUPERVISOR</span>
-          <StatusBadge tone="warning">Data contoh</StatusBadge>
         </div>
         <h1 className="mt-3 font-display text-3xl font-semibold tracking-tight text-primary">
           {hour < 11 ? "Selamat Pagi" : hour < 15 ? "Selamat Siang" : hour < 18 ? "Selamat Sore" : "Selamat Malam"}, {user.name}
