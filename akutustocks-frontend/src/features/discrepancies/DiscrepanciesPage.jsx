@@ -70,6 +70,17 @@ const activeBtnCls = "bg-primary text-white shadow-card";
 const inactiveBtnCls =
   "border border-line bg-surface text-ink-muted hover:bg-canvas hover:text-ink";
 
+const resolveTotal = (res) => {
+  if (!res) return undefined;
+  const candidate =
+    res?.meta?.total ??
+    res?.meta?.total_items ??
+    res?.meta?.count ??
+    res?.total ??
+    (Array.isArray(res?.data) ? res.data.length : undefined);
+  return typeof candidate === "number" ? candidate : undefined;
+};
+
 function CatalogSubNav() {
   const { pathname } = useLocation();
   const { user } = useAuth();
@@ -220,10 +231,14 @@ function ValidationDialog({ item, onClose, onDone }) {
     </Modal>
   );
 }
-function DetailDrawer({ item, onClose, onValidate }) {
+
+function DetailDrawer({ item, onClose, onValidate, canValidate }) {
   const d = item;
   const isImport = d?.source === "KASIR_PINTAR";
   const status = d ? DISCREPANCY_STATUS[d.status] : null;
+  const showValidateAction = Boolean(
+    canValidate && !isImport && d?.status === "menunggu_validasi"
+  );
 
   const timeline =
     d &&
@@ -259,7 +274,7 @@ function DetailDrawer({ item, onClose, onValidate }) {
               Tutup
             </Button>
 
-            {!isImport && d.status === "menunggu_validasi" && (
+            {showValidateAction && (
               <Button onClick={() => onValidate(d)}>
                 <CheckCircle2 className="size-4" />
                 Validasi Hasil
@@ -414,8 +429,11 @@ function DetailDrawer({ item, onClose, onValidate }) {
     </Drawer>
   );
 }
+
 export default function DiscrepanciesPage() {
   const qc = useQueryClient();
+  const { user } = useAuth();
+  const canValidate = user?.role === "spv";
 
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("all");
@@ -429,35 +447,40 @@ export default function DiscrepanciesPage() {
 
   const list = useQuery({
     queryKey: ["discrepancies", "list", key, page],
-    queryFn: () =>
-      listDiscrepancies({
+    queryFn: async () => {
+      const res = await listDiscrepancies({
         page,
         limit: PAGE_SIZE,
         status,
         source,
         search,
-      }),
+      });
+      console.log("[DiscrepanciesPage] list res:", res);
+      return res;
+    },
     placeholderData: keepPreviousData,
   });
 
   const counts = useQueries({
     queries: STATUS_VALUES.map((s) => ({
       queryKey: ["discrepancies", "count", s],
-      queryFn: () =>
-        listDiscrepancies({
+      queryFn: async () => {
+        const res = await listDiscrepancies({
           page: 1,
           limit: 10000,
           status: s,
-        }),
+        });
+        console.log(`[DiscrepanciesPage] count(${s}) res:`, res);
+        return res;
+      },
     })),
   });
 
-  const [
-    unchecked,
-    recounting,
-    waiting,
-    completed,
-  ] = counts.map((q) => q.data);
+  const [uncheckedQuery, recountingQuery, waitingQuery, completedQuery] = counts;
+  const unchecked = uncheckedQuery?.data;
+  const recounting = recountingQuery?.data;
+  const waiting = waitingQuery?.data;
+  const completed = completedQuery?.data;
 
   const openUnits = [
     ...(unchecked?.data ?? []),
@@ -610,7 +633,7 @@ export default function DiscrepanciesPage() {
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
         <StatCard
           label="Belum Dicek"
-          value={unchecked?.meta.total ?? "—"}
+          value={resolveTotal(unchecked) ?? "—"}
           unit="Kasus"
           icon={FileWarning}
           tone="danger"
@@ -619,7 +642,7 @@ export default function DiscrepanciesPage() {
 
         <StatCard
           label="Sedang Dicek Ulang"
-          value={recounting?.meta.total ?? "—"}
+          value={resolveTotal(recounting) ?? "—"}
           unit="Kasus"
           icon={Hourglass}
           tone="warning"
@@ -628,7 +651,7 @@ export default function DiscrepanciesPage() {
 
         <StatCard
           label="Menunggu Validasi"
-          value={waiting?.meta.total ?? "—"}
+          value={resolveTotal(waiting) ?? "—"}
           unit="Kasus"
           icon={AlertTriangle}
           tone="info"
@@ -637,7 +660,7 @@ export default function DiscrepanciesPage() {
 
         <StatCard
           label="Selesai"
-          value={completed?.meta.total ?? "—"}
+          value={resolveTotal(completed) ?? "—"}
           unit="Kasus"
           icon={CheckCircle2}
           tone="success"
@@ -754,13 +777,16 @@ export default function DiscrepanciesPage() {
         item={detail}
         onClose={() => setDetail(null)}
         onValidate={(item) => setValidationItem(item)}
+        canValidate={canValidate}
       />
 
-      <ValidationDialog
-        item={validationItem}
-        onClose={() => setValidationItem(null)}
-        onDone={finish}
-      />
+      {canValidate && (
+        <ValidationDialog
+          item={validationItem}
+          onClose={() => setValidationItem(null)}
+          onDone={finish}
+        />
+      )}
     </>
   );
 }

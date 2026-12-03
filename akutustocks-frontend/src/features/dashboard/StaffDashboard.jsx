@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 import { listActivities } from "@/services/api/activities.api";
 import { listHistory } from "@/services/api/history.api";
 import { listProducts } from "@/services/api/products.api";
+import StatusBadge from "@/components/common/StatusBadge";
 
 function greeting() {
   const h = new Date().getHours();
@@ -71,7 +72,7 @@ export default function StaffDashboard() {
         )}
       </section>
 
-      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-5 sm:grid-cols-2">
         <StatCard label="Total Barang" value={list.length} unit="SKU" icon={Package} tone="info" caption={`${list.reduce((s, p) => s + p.total, 0)} unit di semua gudang`} />
         <StatCard label="Transaksi Saya Hari Ini" value={todayQ.data?.meta.total ?? "—"} unit="Transaksi" icon={Receipt} tone="success" caption="Aktivitas yang Anda catat hari ini" />
         <StatCard label="Stok Kritis & Menipis" value={low} unit="Item" icon={TriangleAlert} tone="danger" footer={<span className="text-xs font-semibold text-danger-ink">{out} barang habis</span>} />

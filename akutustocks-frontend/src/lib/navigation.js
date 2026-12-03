@@ -1,4 +1,3 @@
-
 import {
   LayoutDashboard,
   Users,
@@ -38,10 +37,10 @@ export const APP_ROUTES = [
     activePaths: ["barang", "barang/selisih"],
     children: [
       { path: "barang", label: "Data Barang", icon: Package, roles: [OWNER, SPV], exact: true },
-      { path: "barang/selisih", label: "Monitoring Selisih", icon: AlertTriangle, roles: [SPV] },
+      { path: "barang/selisih", label: "Monitoring Selisih", icon: AlertTriangle, roles: [OWNER, SPV] },
     ],
   },
-  { path: "barang/selisih", label: "Monitoring Selisih", icon: AlertTriangle, roles: [SPV], navRoles: [] },
+  { path: "barang/selisih", label: "Monitoring Selisih", icon: AlertTriangle, roles: [OWNER, SPV], navRoles: [] },
 
   // SPV
   { path: "aktivitas-staff", label: "Validasi Aktivitas Staff", icon: UserCheck, roles: [SPV], badge: true },
