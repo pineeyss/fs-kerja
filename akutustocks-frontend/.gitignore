@@ -22,3 +22,10 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Streamlit & Python
+streamlit_app/.streamlit/secrets.toml
+.venv/
+venv/
+__pycache__/
+*.pyc
