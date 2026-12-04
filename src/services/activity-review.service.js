@@ -1,7 +1,9 @@
+
 const pool = require('../config/db');
 
 /**
- * GET: Mengambil aktivitas Staff yang menunggu review SPV.
+ * GET: Mengambil seluruh aktivitas Staff untuk halaman validasi SPV.
+ * Status: diajukan, diterima, dan ditolak.
  */
 const getPendingActivityReviews = async () => {
   const result = await pool.query(`
@@ -13,6 +15,9 @@ const getPendingActivityReviews = async () => {
       sc.message,
       sc.status,
       sc.created_at,
+      sc.review_note,
+      sc.reviewed_at,
+      reviewer.name AS reviewed_by,
       COALESCE(
         json_agg(
           json_build_object(
@@ -35,13 +40,13 @@ const getPendingActivityReviews = async () => {
       ) AS items
     FROM stock_commits sc
     JOIN users u ON u.id = sc.user_id
+    LEFT JOIN users reviewer ON reviewer.id = sc.reviewed_by
     LEFT JOIN stock_commit_items sci ON sci.commit_id = sc.id
     LEFT JOIN products p ON p.id = sci.product_id
     LEFT JOIN warehouses w ON w.id = sci.warehouse_id
-    WHERE sc.status = 'diajukan'
-      AND u.role = 'staff'
-    GROUP BY sc.id, u.id
-    ORDER BY sc.created_at ASC
+    WHERE u.role = 'staff'
+    GROUP BY sc.id, u.id, reviewer.id
+    ORDER BY sc.created_at DESC
   `);
 
   return result.rows;

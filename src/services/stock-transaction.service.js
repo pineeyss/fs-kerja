@@ -378,8 +378,16 @@ const createStockTransaction = async (userId, { message, items }) => {
 /**
  * GET: Mengambil seluruh riwayat transaksi stok.
  */
-const getStockTransactions = async () => {
-  const result = await pool.query(`
+
+
+/**
+ * GET: Mengambil riwayat transaksi stok.
+ * Owner dan SPV melihat seluruh riwayat.
+ * Staff hanya melihat transaksi miliknya sendiri.
+ */
+const getStockTransactions = async (userId, role) => {
+  const result = await pool.query(
+    `
     SELECT
       sc.id,
       sc.user_id,
@@ -422,12 +430,17 @@ const getStockTransactions = async () => {
     LEFT JOIN products p ON p.id = sci.product_id
     LEFT JOIN warehouses w ON w.id = sci.warehouse_id
 
+    WHERE ($2 <> 'staff' OR sc.user_id = $1)
+
     GROUP BY sc.id, u.id, reviewer.id
     ORDER BY sc.created_at DESC
-  `);
+    `,
+    [userId, role]
+  );
 
   return result.rows;
 };
+
 
 module.exports = {
   createStockTransaction,

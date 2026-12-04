@@ -23,7 +23,12 @@ const createStockTransaction = async (req, res, next) => {
 
 const getStockTransactions = async (req, res, next) => {
   try {
-    const result = await stockTransactionService.getStockTransactions();
+    const { id: userId, role } = req.user;
+
+    const result = await stockTransactionService.getStockTransactions(
+      userId,
+      role
+    );
 
     return res.status(200).json({
       success: true,

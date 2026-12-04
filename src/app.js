@@ -1,6 +1,8 @@
+
 const express = require('express');
 const cors = require('cors');
 const errorHandler = require('./middlewares/errorHandler');
+
 const authRoutes = require('./routes/auth.routes');
 const userRoutes = require('./routes/user.routes');
 const productRoutes = require('./routes/product.routes');
@@ -12,6 +14,8 @@ const stockCountRoutes = require('./routes/stock-count.routes');
 const stockCountReviewRoutes = require('./routes/stock-count-review.routes');
 const notificationRoutes = require('./routes/notification.routes');
 const dashboardRoutes = require('./routes/dashboard.routes');
+const importRoutes = require('./routes/import.routes');
+const aiRoutes = require('./routes/ai.routes');
 
 const app = express();
 
@@ -37,6 +41,8 @@ app.use('/api/v1/stock-counts', stockCountRoutes);
 app.use('/api/v1/stock-counts', stockCountReviewRoutes);
 app.use('/api/v1/notifications', notificationRoutes);
 app.use('/api/v1/dashboard', dashboardRoutes);
+app.use('/api/v1/imports', importRoutes);
+app.use('/api/v1/ai', aiRoutes);
 
 app.use((req, res) => {
   res.status(404).json({
