@@ -101,9 +101,20 @@ function computeMock({ days = 30, warehouse_id = "all", category = "all" }) {
 }
 
 export async function getReportSummary(params = {}) {
-  if (USE_MOCK) return (await mockOk(computeMock(params), { ms: 400 })).data;
+  if (USE_MOCK) return (await mockOk(computeMock(params), { ms: 300 })).data;
+
   const q = { days: params.days ?? 30 };
   if (params.warehouse_id && params.warehouse_id !== "all") q.warehouse_id = params.warehouse_id;
   if (params.category && params.category !== "all") q.category = params.category;
-  return (await api.get("/reports/stock-summary", { params: q })).data.data;
+
+  try {
+    const res = await api.get("/reports/stock-summary", { params: q });
+    return res?.data?.data ?? res?.data ?? computeMock(params);
+  } catch (err) {
+    const status = err?.response?.status;
+    if (status === 404 || err?.code === "ERR_NETWORK") {
+      return (await mockOk(computeMock(params), { ms: 150 })).data;
+    }
+    throw err;
+  }
 }

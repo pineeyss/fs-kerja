@@ -91,7 +91,29 @@ export default function ReportsPage() {
       attention.map((p) => [p.code, p.name, p.category, ...warehouses.map((w) => p.byWarehouse[w.id] ?? 0), p.total, p.min_stock, fmtDate(p.lastChecked), p.status === "OUT" ? "Stok Habis" : "Stok Menipis", suggestion(p, warehouses)])
     );
 
-  const d = summary.data;
+  const d = summary.data
+    ? {
+        totals: {
+          skus: summary.data.totals?.skus ?? 0,
+          units: summary.data.totals?.units ?? 0,
+          in_units: summary.data.totals?.in_units ?? 0,
+          out_units: summary.data.totals?.out_units ?? 0,
+          in_change_pct: summary.data.totals?.in_change_pct ?? null,
+          out_change_pct: summary.data.totals?.out_change_pct ?? null,
+        },
+        by_warehouse: summary.data.by_warehouse ?? [],
+        flow: summary.data.flow ?? [],
+        top_moved: summary.data.top_moved ?? [],
+        by_category: summary.data.by_category ?? [],
+        transfers: summary.data.transfers ?? [],
+        reconciliation: summary.data.reconciliation
+          ? {
+              ...summary.data.reconciliation,
+              differences: summary.data.reconciliation.differences ?? [],
+            }
+          : null,
+      }
+    : null;
   const grand = d ? d.by_warehouse.reduce((s, w) => s + w.units, 0) : 0;
   const share = (u) => (grand ? Math.round((u / grand) * 1000) / 10 : 0);
   const net = d ? d.totals.in_units - d.totals.out_units : 0;
