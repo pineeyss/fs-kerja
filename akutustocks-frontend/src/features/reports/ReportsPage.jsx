@@ -22,7 +22,15 @@ import AnalysisTab from "./AnalysisTab";
 
 const BAR_COLORS = ["#00224f", "#004aad", "#5585c8"];
 const DONUT_COLORS = ["#004aad", "#2fb5a8", "#8b5cf6", "#f59e0b", "#3b82f6", "#94a3b8"];
-const fmtShort = (iso) => new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "short" }).format(new Date(`${iso}T00:00:00`));
+const fmtShort = (iso) => {
+  const value = String(iso ?? "").slice(0, 10);
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(year, month - 1, day);
+
+  return Number.isNaN(date.getTime())
+    ? ""
+    : new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "short" }).format(date);
+};
 const fmtDate = (iso) => (iso ? new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "short", year: "numeric" }).format(new Date(iso)) : "Belum pernah");
 const daysAgo = (iso) => (iso ? Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 86400000)) : null);
 
@@ -179,7 +187,7 @@ export default function ReportsPage() {
       <PageHeader
         title="Laporan & Analisis Stok"
         description="Analisis distribusi stok antar gudang, pergerakan barang masuk dan keluar, serta barang yang perlu ditangani."
-        actions={<StatusBadge tone="warning">Data contoh</StatusBadge>}
+        actions={null}
       />
 
       <div role="tablist" aria-label="Bagian laporan" className="mb-5 inline-flex gap-1 rounded-lg bg-surface p-1 shadow-card">

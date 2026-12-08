@@ -62,11 +62,56 @@ def _get_default_api_token() -> str:
     return _get_secret_or_env("API_TOKEN", "") or _get_secret_or_env("DEFAULT_JWT_TOKEN", "")
 
 
+
 def _ambil_token_otomatis() -> tuple[str, str]:
+    # Prioritaskan tiket dari frontend React.
+    ticket = st.query_params.get("ticket", "")
+
+    if isinstance(ticket, list):
+        ticket = ticket[0] if ticket else ""
+
+    if isinstance(ticket, str) and ticket.strip():
+        ticket = ticket.strip()
+
+        # Hapus tiket dari URL agar tidak digunakan ulang.
+        if "ticket" in st.query_params:
+            del st.query_params["ticket"]
+
+        try:
+            response = requests.post(
+                f"{API_URL.rstrip('/')}/auth/streamlit-ticket/exchange",
+                json={"ticket": ticket},
+                timeout=10,
+            )
+            response.raise_for_status()
+
+            payload = response.json()
+            token = payload.get("data", {}).get("token", "")
+
+            if not payload.get("success") or not token:
+                raise ValueError("Backend tidak memberikan JWT.")
+
+            st.session_state["jwt_token"] = token
+            st.session_state["jwt_token_input"] = token
+            st.session_state.pop("streamlit_ticket_error", None)
+
+            return token, "tiket dari website"
+
+        except Exception as exc:
+            st.session_state["jwt_token"] = ""
+            st.session_state["jwt_token_input"] = ""
+            st.session_state["streamlit_ticket_error"] = (
+                f"Gagal menghubungkan tiket Streamlit: {exc}"
+            )
+            return "", ""
+
+    # Dukungan token melalui URL lama.
     for param_key in ("token", "jwt", "access_token"):
         raw_param = st.query_params.get(param_key)
+
         if isinstance(raw_param, list):
             raw_param = raw_param[0] if raw_param else ""
+
         if isinstance(raw_param, str) and raw_param.strip():
             tok = raw_param.strip()
             st.session_state["jwt_token"] = tok
@@ -962,23 +1007,57 @@ def tab_rekonsiliasi(stok: pd.DataFrame, kasir: pd.DataFrame, f: dict):
             fig.update_traces(textinfo="value", sort=False)
             fig.add_annotation(text=f"<b>{persen_sesuai:.1f}%</b><br>sesuai", showarrow=False, font_size=16)
             tampil_chart(fig, 340, legend=True)
+
     with kanan:
         with kartu("Seberapa besar selisihnya"):
             beda = semua_det[semua_det["status"] == "Jumlah beda"]
-            if beda.empty:
-                st.success("Semua barang cocok, tidak ada selisih.")
+            hanya_kasir = semua_det[semua_det["status"] == "Hanya ada di kasir"]
+            hanya_gudang = semua_det[semua_det["status"] == "Hanya ada di gudang"]
+
+            if beda.empty and hanya_kasir.empty and hanya_gudang.empty:
+                st.success("Semua barang cocok dan jumlah stok sesuai.")
             else:
-                sebaran = beda.groupby("selisih").size().reset_index(name="jumlah_barang").sort_values("selisih")
-                sebaran["label"] = sebaran["selisih"].map(lambda v: f"{int(v):+d}")
-                sebaran["arah"] = sebaran["selisih"].map(
-                    lambda v: "Kasir lebih sedikit" if v < 0 else "Kasir lebih banyak")
-                fig = px.bar(sebaran, x="label", y="jumlah_barang", color="arah", text="jumlah_barang",
-                             color_discrete_map={"Kasir lebih sedikit": "#F59E0B",
-                                                 "Kasir lebih banyak": "#4F46E5"},
-                             category_orders={"label": sebaran["label"].tolist()},
-                             labels={"label": "Selisih (kasir − gudang)", "jumlah_barang": "Jumlah barang"})
-                fig.update_traces(textposition="outside", cliponaxis=False)
-                tampil_chart(fig, 340, legend=True)
+                if not beda.empty:
+                    sebaran = (
+                        beda.groupby("selisih")
+                        .size()
+                        .reset_index(name="jumlah_barang")
+                        .sort_values("selisih")
+                    )
+                    sebaran["label"] = sebaran["selisih"].map(
+                        lambda v: f"{int(v):+d}"
+                    )
+                    sebaran["arah"] = sebaran["selisih"].map(
+                        lambda v: "Kasir lebih sedikit" if v < 0 else "Kasir lebih banyak"
+                    )
+                    fig = px.bar(
+                        sebaran,
+                        x="label",
+                        y="jumlah_barang",
+                        color="arah",
+                        text="jumlah_barang",
+                        color_discrete_map={
+                            "Kasir lebih sedikit": "#F59E0B",
+                            "Kasir lebih banyak": "#4F46E5",
+                        },
+                        category_orders={"label": sebaran["label"].tolist()},
+                        labels={
+                            "label": "Selisih (kasir − gudang)",
+                            "jumlah_barang": "Jumlah barang",
+                        },
+                    )
+                    fig.update_traces(textposition="outside", cliponaxis=False)
+                    tampil_chart(fig, 340, legend=True)
+                else:
+                    st.info("Tidak ada barang dengan perbedaan jumlah stok.")
+
+                if not hanya_kasir.empty or not hanya_gudang.empty:
+                    st.warning(
+                        f"Ada {len(hanya_kasir):,} barang hanya di kasir "
+                        f"dan {len(hanya_gudang):,} barang hanya di gudang. "
+                        "Periksa kecocokan kode barang pada daftar di bawah."
+                    )
+
 
     if len(ringkas) > 1:
         with kartu("Perbandingan antar file kasir (%)"):
@@ -1181,6 +1260,8 @@ def filter_bar(stok: pd.DataFrame) -> dict:
 # ---------- Main ----------
 def main():
     token_awal, sumber_token = _ambil_token_otomatis()
+    if st.session_state.get("streamlit_ticket_error"):
+        st.error(st.session_state["streamlit_ticket_error"])
     if "jwt_token_input" not in st.session_state:
         st.session_state["jwt_token_input"] = token_awal
 

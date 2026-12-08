@@ -491,7 +491,8 @@ export default function DiscrepanciesPage() {
   const meta = list.data?.meta;
   const rows = list.data?.data ?? [];
 
-  const filterChange = (setter) => (value) => {
+  const filterChange = (setter) => (event) => {
+    const value = event.target.value;
     setter(value);
     setPage(1);
   };

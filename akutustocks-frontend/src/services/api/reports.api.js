@@ -109,12 +109,14 @@ export async function getReportSummary(params = {}) {
 
   try {
     const res = await api.get("/reports/stock-summary", { params: q });
-    return res?.data?.data ?? res?.data ?? computeMock(params);
-  } catch (err) {
-    const status = err?.response?.status;
-    if (status === 404 || err?.code === "ERR_NETWORK") {
-      return (await mockOk(computeMock(params), { ms: 150 })).data;
+    const data = res?.data?.data;
+
+    if (!data) {
+      throw new Error("Respons laporan dari server tidak memiliki data.");
     }
+
+    return data;
+  } catch (err) {
     throw err;
   }
 }
