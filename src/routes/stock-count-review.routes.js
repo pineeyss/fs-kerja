@@ -14,7 +14,7 @@ const router = express.Router();
 router.get(
   '/discrepancies',
   authenticate,
-  authorize('staff', 'spv'),
+  authorize('owner', 'staff', 'spv'),
   stockCountReviewController.getDiscrepancies
 );
 
