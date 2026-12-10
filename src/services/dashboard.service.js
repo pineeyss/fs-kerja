@@ -17,7 +17,7 @@ const getDashboard = async () => {
       ) AS total_stock,
 
       (
-        SELECT COUNT(*)::int
+        SELECT COUNT(DISTINCT p.id)::int
         FROM stocks s
         JOIN products p ON p.id = s.product_id
         WHERE p.deleted_at IS NULL
@@ -26,13 +26,21 @@ const getDashboard = async () => {
 
       (
         SELECT COUNT(*)::int
-        FROM stock_count_discrepancies
+        FROM (
+          SELECT status FROM stock_count_discrepancies
+          UNION ALL
+          SELECT status FROM discrepancies
+        ) AS all_discrepancies
         WHERE status <> 'selesai'
       ) AS open_discrepancies,
 
       (
         SELECT COUNT(*)::int
-        FROM stock_count_discrepancies
+        FROM (
+          SELECT status FROM stock_count_discrepancies
+          UNION ALL
+          SELECT status FROM discrepancies
+        ) AS all_discrepancies
         WHERE status = 'selesai'
       ) AS resolved_discrepancies
   `;
