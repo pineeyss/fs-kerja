@@ -113,12 +113,9 @@ function applyUserScope(conditions, values, user, column) {
   }
 }
 
-async function getStockData(entities, user) {
+async function getStockData(entities) {
   const { products, warehouses, category } = entities;
 
-  if (!products.length && !warehouses.length && !category) {
-    return [];
-  }
 
   const conditions = ['p.deleted_at IS NULL'];
   const values = [];
@@ -138,28 +135,18 @@ async function getStockData(entities, user) {
     conditions.push(`p.category = $${values.length}`);
   }
 
-  applyUserScope(conditions, values, user, 'sc.user_id');
-
   const result = await pool.query(
     `SELECT
-       TO_CHAR(
-         sc.created_at AT TIME ZONE '${TIME_ZONE}',
-         'YYYY-MM-DD HH24:MI'
-       ) AS waktu,
-       sci.activity_type AS aktivitas,
        p.name AS barang,
        w.name AS gudang,
-       sci.qty_before AS jumlah_sebelum,
-       sci.qty_after AS jumlah_sesudah,
-       sci.reason AS alasan,
-       sc.status
-     FROM stock_commit_items sci
-     JOIN stock_commits sc ON sc.id = sci.commit_id
-     JOIN products p ON p.id = sci.product_id
-     JOIN warehouses w ON w.id = sci.warehouse_id
+       s.quantity AS stok,
+       p.category AS kategori
+     FROM stocks s
+     JOIN products p ON p.id = s.product_id
+     JOIN warehouses w ON w.id = s.warehouse_id
      WHERE ${conditions.join(' AND ')}
-     ORDER BY sc.created_at DESC
-     LIMIT ${MAX_HISTORY_ROWS}`,
+     ORDER BY p.name ASC, w.name ASC
+     LIMIT ${MAX_STOCK_ROWS}`,
     values
   );
 
@@ -205,7 +192,7 @@ async function getDiscrepancyData(entities, user) {
      JOIN stock_counts sc ON sc.id = scd.stock_count_id
      JOIN products p ON p.id = sc.product_id
      JOIN warehouses w ON w.id = sc.warehouse_id
-     WHERE ${conditions.length ? conditions.join(' AND ') : 'TRUE'}
+     WHERE p.deleted_at IS NULL AND ${conditions.length ? conditions.join(' AND ') : 'TRUE'}
      ORDER BY sc.created_at DESC
      LIMIT ${MAX_STOCK_ROWS}`,
     values
@@ -264,7 +251,7 @@ async function getActivityData(entities, question, user) {
      JOIN stock_commits sc ON sc.id = sci.commit_id
      JOIN products p ON p.id = sci.product_id
      JOIN warehouses w ON w.id = sci.warehouse_id
-     WHERE ${conditions.length ? conditions.join(' AND ') : 'TRUE'}
+     WHERE p.deleted_at IS NULL AND ${conditions.length ? conditions.join(' AND ') : 'TRUE'}
      ORDER BY sc.created_at DESC
      LIMIT ${MAX_HISTORY_ROWS}`,
     values
@@ -278,7 +265,7 @@ async function getAIData(intent, question, user) {
 
   switch (intent) {
     case 'cek_stok':
-      return getStockData(entities, user);
+      return getStockData(entities);
 
     case 'status_selisih':
       return getDiscrepancyData(entities, user);
