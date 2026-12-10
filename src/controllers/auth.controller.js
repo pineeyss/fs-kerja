@@ -1,4 +1,10 @@
+const jwt = require('jsonwebtoken');
+const jwtConfig = require('../config/jwt');
 const { login: loginService } = require('../services/auth.service');
+const {
+  createTicket,
+  consumeTicket,
+} = require('../services/streamlit-auth.service');
 
 const login = async (req, res, next) => {
   try {
@@ -33,7 +39,52 @@ const getMe = async (req, res, next) => {
   }
 };
 
+const createStreamlitTicket = async (req, res, next) => {
+  try {
+    const ticket = createTicket(req.user);
+
+    return res.status(200).json({
+      success: true,
+      message: 'Tiket Streamlit berhasil dibuat',
+      data: { ticket },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const exchangeStreamlitTicket = async (req, res, next) => {
+  try {
+    const { ticket } = req.body;
+    const user = consumeTicket(ticket);
+
+    if (!user) {
+      return res.status(401).json({
+        success: false,
+        code: 'INVALID_STREAMLIT_TICKET',
+        message: 'Tiket tidak valid, sudah digunakan, atau kedaluwarsa',
+      });
+    }
+
+    const token = jwt.sign(
+      { id: user.id, role: user.role },
+      jwtConfig.secret || process.env.JWT_SECRET,
+      { expiresIn: '15m' }
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: 'Tiket Streamlit berhasil ditukar',
+      data: { token },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   login,
   getMe,
+  createStreamlitTicket,
+  exchangeStreamlitTicket,
 };

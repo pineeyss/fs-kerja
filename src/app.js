@@ -16,6 +16,7 @@ const notificationRoutes = require('./routes/notification.routes');
 const dashboardRoutes = require('./routes/dashboard.routes');
 const importRoutes = require('./routes/import.routes');
 const aiRoutes = require('./routes/ai.routes');
+const reportRoutes = require('./routes/report.routes');
 
 const app = express();
 
@@ -43,6 +44,7 @@ app.use('/api/v1/notifications', notificationRoutes);
 app.use('/api/v1/dashboard', dashboardRoutes);
 app.use('/api/v1/imports', importRoutes);
 app.use('/api/v1/ai', aiRoutes);
+app.use('/api/v1/reports', reportRoutes);
 
 app.use((req, res) => {
   res.status(404).json({
