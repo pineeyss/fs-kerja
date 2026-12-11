@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Download, Eye, GitCommitHorizontal, Search } from "lucide-react";
+import { Download, Eye, GitCommitHorizontal, RefreshCw, Search } from "lucide-react";
 import PageHeader from "@/components/common/PageHeader";
 import StatusBadge from "@/components/common/StatusBadge";
 import Pagination from "@/components/common/Pagination";
@@ -137,6 +137,14 @@ export default function HistoryPage() {
             <label htmlFor="tgl-sampai" className="mb-1 block text-xs text-ink-muted">Sampai tanggal</label>
             <input id="tgl-sampai" type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} className={dateInput} />
           </div>
+          <Button
+            variant="ghost"
+            onClick={() => { setFrom(""); setTo(""); setPage(1); }}
+            aria-label="Reset filter tanggal"
+            title="Reset filter tanggal"
+          >
+            <RefreshCw className="size-4" aria-hidden="true" />
+          </Button>
           {hasFilter && (
             <Button variant="ghost" onClick={reset}>
               Reset filter

@@ -9,7 +9,6 @@ import {
   MessageCircle,
   RotateCcw,
   X,
-  Minimize2,
 } from "lucide-react";
 import { askAI } from "@/services/api/ai.api";
 import { getErrorMessage } from "@/services/api/client";
@@ -154,16 +153,6 @@ export default function AIChatPage() {
             <button
               type="button"
               onClick={() => setOpen(false)}
-              title="Minimalkan chatbot"
-              aria-label="Minimalkan chatbot"
-              className="grid size-9 place-items-center rounded-lg transition hover:bg-white/15"
-            >
-              <Minimize2 className="size-4" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
               title="Tutup chatbot"
               aria-label="Tutup chatbot"
               className="grid size-9 place-items-center rounded-lg transition hover:bg-white/15"
@@ -173,7 +162,7 @@ export default function AIChatPage() {
           </div>
 
           {/* Area percakapan */}
-          <div className="flex-1 space-y-4 overflow-y-auto bg-canvas/50 p-4">
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain bg-canvas/50 p-4">
             {messages.length === 0 && (
               <div className="flex flex-col items-center py-5 text-center">
                 <div className="mb-3 grid size-14 place-items-center rounded-2xl bg-primary/10 text-primary">
@@ -308,9 +297,9 @@ export default function AIChatPage() {
                   }
                 }}
                 placeholder="Tulis pertanyaan..."
-                rows={1}
+                rows={2}
                 disabled={loading}
-                className="max-h-24 min-h-9 flex-1 resize-y bg-transparent px-2.5 py-2 text-sm text-ink outline-none placeholder:text-ink-muted disabled:opacity-50"
+                className="max-h-16 min-h-9 flex-1 resize-none overflow-y-auto bg-transparent px-2.5 py-2 text-sm text-ink outline-none placeholder:text-ink-muted disabled:opacity-50"
               />
 
               <button

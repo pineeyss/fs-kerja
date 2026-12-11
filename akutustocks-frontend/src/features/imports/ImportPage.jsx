@@ -54,29 +54,34 @@ function resolve(it, mapping) {
 
 function Stepper({ current }) {
   return (
-    <ol className="mb-5 flex flex-wrap gap-2 border-b border-line pb-4" aria-label="Tahapan import">
+    <ol
+      className="mb-5 flex items-center justify-center gap-3 border-b border-line pb-4"
+      aria-label="Tahapan import"
+    >
       {STEPS.map((s, i) => (
         <li
           key={s}
           aria-current={i === current ? "step" : undefined}
-          className={cn(
-            "flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-semibold sm:text-sm",
-            i === current
-              ? "bg-primary text-white"
-              : i < current
-                ? "bg-success/12 text-success-ink"
-                : "bg-canvas text-ink-muted"
-          )}
+          className="flex items-center gap-3"
         >
           <span
             className={cn(
-              "grid size-5 place-items-center rounded-full text-xs",
-              i === current ? "bg-white/25 text-white" : "bg-surface text-ink"
+              "grid size-10 shrink-0 place-items-center rounded-full border text-base font-semibold",
+              i === current
+                ? "border-primary bg-primary text-white"
+                : i < current
+                  ? "border-success bg-success/10 text-success-ink"
+                  : "border-line bg-canvas text-ink-muted"
             )}
           >
             {i < current ? "✓" : i + 1}
           </span>
-          {s}
+          <span className="sr-only">{s}</span>
+          {i < STEPS.length - 1 && (
+            <span className="shrink-0 text-sm text-ink-muted" aria-hidden="true">
+              →
+            </span>
+          )}
         </li>
       ))}
     </ol>
@@ -366,7 +371,6 @@ export default function ImportPage() {
         description="Unggah file ekspor Kasir Pintar secara manual untuk dibandingkan dengan stok sistem."
         actions={
           <>
-            <StatusBadge tone="warning">Data contoh</StatusBadge>
             <Button onClick={openWizard} className="h-12 px-5">
               <FileUp className="size-5" aria-hidden="true" /> Mulai Import File
             </Button>

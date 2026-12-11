@@ -231,7 +231,6 @@ export default function ActivityValidationPage() {
         <div className="min-w-0">
           <h1 className="flex flex-wrap items-center gap-3 font-display text-2xl font-semibold tracking-tight">
             Validasi Aktivitas Staff
-            {pending > 0 && <StatusBadge tone="warning">{pending} Laporan Menunggu Keputusan</StatusBadge>}
           </h1>
           <p className="mt-1 text-sm text-ink-muted">Tinjau dan berikan keputusan terhadap laporan perubahan stok dari Staff.</p>
         </div>
@@ -261,7 +260,7 @@ export default function ActivityValidationPage() {
           <Select label="Jenis aktivitas" value={type} onChange={setF(setType)} options={[{ value: "all", label: "Semua aktivitas" }, ...Object.entries(TYPE_FILTER).map(([value, label]) => ({ value, label }))]} className="w-44" selectClassName="bg-canvas" />
           <div><label htmlFor="v-dari" className="mb-1 block text-xs text-ink-muted">Dari tanggal</label><input id="v-dari" type="date" value={from} max={to || undefined} onChange={setF(setFrom)} className="h-11 rounded-lg border border-line bg-canvas px-3 text-sm" /></div>
           <div><label htmlFor="v-sampai" className="mb-1 block text-xs text-ink-muted">Sampai tanggal</label><input id="v-sampai" type="date" value={to} min={from || undefined} onChange={setF(setTo)} className="h-11 rounded-lg border border-line bg-canvas px-3 text-sm" /></div>
-          <Button variant="secondary" onClick={() => { list.refetch(); counts.forEach((q) => q.refetch()); }} aria-label="Muat ulang data" title="Muat ulang"><RefreshCw className={cn("size-4", list.isFetching && "animate-spin")} /></Button>
+          <Button variant="secondary" onClick={() => { setFrom(""); setTo(""); setPage(1); }} aria-label="Reset filter tanggal" title="Reset filter tanggal"><RefreshCw className="size-4" /></Button>
         </div>
       </section>
 
@@ -270,8 +269,7 @@ export default function ActivityValidationPage() {
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="font-display text-lg font-semibold">Daftar Laporan Aktivitas Perubahan Stok <span className="text-sm font-normal text-ink-muted">({status === "all" ? "Semua status" : `Status: ${ACTIVITY_STATUS[status].label}`})</span></h2>
-            <p className="text-sm text-ink-muted">Aktivitas Staff langsung berlaku pada stok saat dicatat; di sini SPV memeriksanya.</p>
-          </div>
+              </div>
           <div className="flex items-center gap-3 text-sm text-ink-muted">
             <span>Menampilkan <b>{meta?.total ? (meta.page - 1) * meta.limit + 1 : 0}-{meta ? Math.min(meta.page * meta.limit, meta.total) : 0}</b> dari <b>{meta?.total ?? 0}</b> laporan</span>
             <Button variant="secondary" onClick={exportCsv} loading={exporting} disabled={!meta?.total}><Download className="size-4" aria-hidden="true" /> Ekspor Log</Button>

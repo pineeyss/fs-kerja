@@ -111,14 +111,18 @@ export default function NotificationsPage() {
         <Button variant="secondary" className="ml-auto" onClick={() => readAll.mutate()} loading={readAll.isPending} disabled={!unreadBy.all}><CheckCheck className="size-4" aria-hidden="true" /> Tandai Semua Sudah Dibaca</Button>
       </div>
 
-      <div className="grid gap-5 md:grid-cols-3">
+      <div className="mb-4 grid gap-5 md:grid-cols-3">
         {kpi("Total notifikasi", total, "Tercatat", "Seluruh notifikasi pada akun Anda", Bell, "bg-primary/10 text-primary")}
         {kpi("Belum dibaca", unreadBy.all, "Perlu dicek", "Belum dibuka (butuh dilihat)", Mail, "bg-warning/25 text-warning-ink")}
         {kpi("Perlu tindakan", needAction, "Prioritas", "Memerlukan validasi, pemeriksaan, atau restock", TriangleAlert, "bg-danger/12 text-danger-ink")}
       </div>
       <p className="mb-5 mt-2 flex items-center gap-2 text-xs text-ink-muted"><Info className="size-3.5" aria-hidden="true" /> Notifikasi belum dibaca tidak otomatis memerlukan tindakan operasional.</p>
+      <p className="mb-5 mt-4 flex items-start gap-3 rounded-card border border-info/30 bg-info/8 p-4 text-sm">
+        <Info className="mt-0.5 size-4 shrink-0 text-info-ink" aria-hidden="true" />
+        <span><b>Ketentuan notifikasi:</b> membaca atau menandai notifikasi tidak mengubah data stok maupun menghapus riwayat aktivitas. Tindak lanjut dilakukan lewat menu terkait (validasi aktivitas, monitoring selisih, atau data barang).</span>
+      </p>
 
-      <section className="mb-5 rounded-card bg-surface p-5 shadow-card" aria-label="Filter notifikasi">
+      <section className="mt-2 mb-5 rounded-card bg-surface p-5 shadow-card" aria-label="Filter notifikasi">
         <div role="tablist" aria-label="Kategori notifikasi" className="flex flex-wrap gap-1 border-b border-line pb-3">
           {TABS.map(([k, label]) => (
             <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => { setTab(k); setPage(1); }} className={cn("inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold", tab === k ? "bg-primary text-white" : "text-ink-muted hover:bg-canvas hover:text-ink")}>
@@ -187,13 +191,10 @@ export default function NotificationsPage() {
         </div>
       )}
 
-      <p className="mt-6 flex items-start gap-3 rounded-card border border-info/30 bg-info/8 p-4 text-sm">
-        <Info className="mt-0.5 size-4 shrink-0 text-info-ink" aria-hidden="true" />
-        <span><b>Ketentuan notifikasi:</b> membaca atau menandai notifikasi tidak mengubah data stok maupun menghapus riwayat aktivitas. Tindak lanjut dilakukan lewat menu terkait (validasi aktivitas, monitoring selisih, atau data barang).</span>
-      </p>
       <div className="mt-5 rounded-card bg-surface p-4 shadow-card">
         <Pagination page={meta?.page ?? 1} pageCount={meta?.totalPages ?? 1} onChange={(p) => setPage(Math.min(Math.max(1, p), meta?.totalPages ?? 1))} summary={`Menampilkan ${meta?.total ? (meta.page - 1) * meta.limit + 1 : 0} - ${meta ? Math.min(meta.page * meta.limit, meta.total) : 0} dari ${meta?.total ?? 0} notifikasi`} />
       </div>
+
     </>
   );
 }
