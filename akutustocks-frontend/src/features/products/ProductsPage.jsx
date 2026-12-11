@@ -263,7 +263,6 @@ export default function ProductsPage() {
         description={`Kelola katalog master produk, batas minimum stok, dan pantau ketersediaan barang di ${warehouses.length || 3} gudang.`}
         actions={
           <>
-            <StatusBadge tone="warning">Data contoh</StatusBadge>
             <Button onClick={openCreate} className="h-12 px-5">
               <PlusCircle className="size-5" aria-hidden="true" /> Tambah Barang
             </Button>

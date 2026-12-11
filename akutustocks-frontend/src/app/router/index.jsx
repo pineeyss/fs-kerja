@@ -40,7 +40,12 @@ const PAGES = {
 
 const appRoutes = APP_ROUTES.map((r) => ({
   element: <ProtectedRoute roles={r.roles} />,
-  children: [{ path: r.path, element: PAGES[r.path] ?? <PlaceholderPage title={r.label} /> }],
+  children: [
+    {
+      path: r.path,
+      element: PAGES[r.path] ?? <PlaceholderPage title={r.label} />,
+    },
+  ],
 }));
 
 export const router = createBrowserRouter([
