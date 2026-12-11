@@ -16,6 +16,7 @@ const getProducts = async () => {
             'warehouse_code', w.code,
             'warehouse_name', w.name,
             'quantity', s.quantity,
+            'rack_location', s.rack_location,
             'last_checked_at', s.last_checked_at
           )
         ) FILTER (WHERE s.id IS NOT NULL),
@@ -62,6 +63,7 @@ const getProductById = async (id) => {
             'warehouse_code', w.code,
             'warehouse_name', w.name,
             'quantity', s.quantity,
+            'rack_location', s.rack_location,
             'last_checked_at', s.last_checked_at
           )
         ) FILTER (WHERE s.id IS NOT NULL),

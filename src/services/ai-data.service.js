@@ -140,6 +140,7 @@ async function getStockData(entities) {
        p.name AS barang,
        w.name AS gudang,
        s.quantity AS stok,
+       s.rack_location AS letak_rak,
        p.category AS kategori
      FROM stocks s
      JOIN products p ON p.id = s.product_id

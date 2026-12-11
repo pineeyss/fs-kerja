@@ -30,6 +30,7 @@ const getInventory = async ({ product_id, warehouse_id } = {}) => {
       w.code AS warehouse_code,
       w.name AS warehouse_name,
       s.quantity,
+      s.rack_location,
       p.min_stock,
       s.last_checked_at
     FROM stocks s
