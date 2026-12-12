@@ -1,40 +1,44 @@
 const crypto = require('crypto');
+const { Redis } = require('@upstash/redis');
 
-const TICKET_TTL_MS = 60 * 1000;
-const tickets = new Map();
+const TICKET_TTL_SECONDS = 60;
+const TICKET_PREFIX = 'streamlit-ticket:';
 
-const createTicket = (user) => {
-  const now = Date.now();
+const redis = Redis.fromEnv();
 
-  // Bersihkan tiket kedaluwarsa.
-  for (const [key, value] of tickets.entries()) {
-    if (value.expiresAt <= now) tickets.delete(key);
-  }
-
+const createTicket = async (user) => {
   const ticket = crypto.randomBytes(32).toString('hex');
 
-  tickets.set(ticket, {
-    user: {
+  await redis.set(
+    `${TICKET_PREFIX}${ticket}`,
+    {
       id: user.id,
       role: user.role,
     },
-    expiresAt: now + TICKET_TTL_MS,
-  });
+    { ex: TICKET_TTL_SECONDS }
+  );
 
   return ticket;
 };
 
-const consumeTicket = (ticket) => {
+const consumeTicket = async (ticket) => {
   if (!ticket || typeof ticket !== 'string') return null;
 
-  const data = tickets.get(ticket);
+  const data = await redis.getdel(`${TICKET_PREFIX}${ticket}`);
 
-  // Hapus langsung agar tiket tidak bisa dipakai dua kali.
-  tickets.delete(ticket);
+  if (
+    !data ||
+    typeof data !== 'object' ||
+    data.id == null ||
+    !data.role
+  ) {
+    return null;
+  }
 
-  if (!data || data.expiresAt <= Date.now()) return null;
-
-  return data.user;
+  return {
+    id: data.id,
+    role: data.role,
+  };
 };
 
 module.exports = {

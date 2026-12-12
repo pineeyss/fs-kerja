@@ -41,7 +41,7 @@ const getMe = async (req, res, next) => {
 
 const createStreamlitTicket = async (req, res, next) => {
   try {
-    const ticket = createTicket(req.user);
+    const ticket = await createTicket(req.user);
 
     return res.status(200).json({
       success: true,
@@ -56,7 +56,7 @@ const createStreamlitTicket = async (req, res, next) => {
 const exchangeStreamlitTicket = async (req, res, next) => {
   try {
     const { ticket } = req.body;
-    const user = consumeTicket(ticket);
+    const user = await consumeTicket(ticket);
 
     if (!user) {
       return res.status(401).json({
