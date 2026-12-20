@@ -47,7 +47,7 @@ npm run dev
 
 ## Deploy
 
-Vercel dengan Root Directory `frontend/akutustocks-frontend`. `vercel.json` mengarahkan semua rute ke `index.html` agar rute sisi klien (mis. `/aktivasi`) bisa dibuka langsung. Isi variabel di atas pada pengaturan proyek Vercel. Pastikan `FRONTEND_URL` di backend sama dengan URL frontend ini, karena dipakai pada tautan email aktivasi.
+Di produksi, frontend dideploy ke Vercel dari repositori Full-Stack. Bila dideploy dari monorepo ini, Root Directory-nya `frontend/akutustocks-frontend`. `vercel.json` mengarahkan semua rute ke `index.html` agar rute sisi klien (mis. `/aktivasi`) bisa dibuka langsung. Isi variabel di atas pada pengaturan proyek Vercel. Pastikan `FRONTEND_URL` di backend sama dengan URL frontend ini, karena dipakai membentuk tautan aktivasi akun.
 
 ## Asisten AI
 
