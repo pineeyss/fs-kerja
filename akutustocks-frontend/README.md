@@ -57,7 +57,6 @@ Tombol mengambang membuka panel tanya jawab (`src/features/ai`). Panel memanggil
 
 Hasil uji pada aplikasi yang sudah deploy ada di [`../../docs/pengujian.md`](../../docs/pengujian.md) (22 skenario: 20 lulus, 2 lulus sebagian: FS-20 dan FS-21). Perbaikan yang masih terbuka:
 
-- Tata letak ponsel: dashboard Streamlit pada menu Analisis sedikit terpotong; tabel, dashboard, dan pop-up yang berpotensi terpotong perlu dirapikan (FS-19, lulus dengan catatan).
 - Pesan galat jaringan belum seragam di setiap menu (FS-20).
 - Email aktivasi otomatis belum aktif karena domain pengirim belum diverifikasi; aktivasi memakai tautan yang disalin dan dikirim Owner secara manual (FS-21).
 
