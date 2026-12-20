@@ -124,11 +124,11 @@ Saat Owner membuat akun atau meminta kirim ulang aktivasi, backend mengembalikan
 
 ## Pengujian
 
-Hasil uji Full-Stack dan Gen AI pada aplikasi yang sudah deploy ada di [`../docs/pengujian.md`](../docs/pengujian.md): 22 skenario FS (19 lulus, 3 lulus sebagian) dan 16 skenario AE.
+Hasil uji Full-Stack dan Gen AI pada aplikasi yang sudah deploy ada di [`../docs/pengujian.md`](../docs/pengujian.md): 22 skenario FS (20 lulus, 2 lulus sebagian) dan 16 skenario AE.
 
 Masalah yang masih terbuka dari pengujian:
 
-- Jumlah kasus selisih di dashboard berbeda dengan halaman Manajemen Data Barang pada peran SPV (FS-22).
+- Email aktivasi otomatis belum aktif karena domain pengirim belum diverifikasi; aktivasi memakai tautan yang disalin dan dikirim Owner secara manual (FS-21).
 - Log inferensi tersimpan di `ai_inference_logs` (AE-16, lulus), tetapi kolom `source` dan `notice_code` belum disimpan sehingga log tidak membedakan jawaban database, RAG, atau fallback.
 
 ## Catatan
