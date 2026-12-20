@@ -103,6 +103,10 @@ npm start        # produksi
 
 Skrip bantu di `scripts/`: `create-owner.js` (membuat akun Owner pertama), `test-db.js` (cek koneksi database), `backfill-rack-location.js`.
 
+## Deploy
+
+Backend dihosting di Vercel (https://akutustocks-backend.vercel.app/, base URL `/api/v1`). Semua variabel pada tabel konfigurasi diisi di pengaturan proyek Vercel, bukan di repositori. Pastikan `FRONTEND_URL` sama dengan URL frontend dan `AI_SERVICE_URL` mengarah ke https://akutustocks-ai.vercel.app.
+
 ## Struktur folder
 
 ```text
